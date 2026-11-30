@@ -40,6 +40,15 @@ node dist/cli/index.js validate song.mid
 - `src/mcp/` MCP サーバーのエントリとツール登録
 - `src/cli/` CLI のエントリとコマンド
 
+## WAV 書き出し
+`scripts/render-wav.mjs` は MIDI をステレオ 16bit WAV に変換します（内蔵の簡易シンセ:
+プラック / ベース / フルート / ブラス / リード / パッド / ドラム）。音声ライブラリも
+外部バイナリも不要です:
+```bash
+node scripts/render-wav.mjs song.mid song.wav
+```
+MP3 変換は意図的に含めていません（LGPL のエンコーダを依存に加えないため）。
+
 ## クイックスタート
 1. サーバーを起動: `node dist/mcp/index.js`
 2. MCP クライアントから `open_midi`, `get_tracks`, `insert_notes`, `commit` などを呼び出す

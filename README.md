@@ -42,6 +42,15 @@ node dist/cli/index.js validate song.mid
 - `src/mcp/` MCP server entry point and tool registration
 - `src/cli/` command line entry point and commands
 
+## Render to WAV
+`scripts/render-wav.mjs` turns a MIDI file into a stereo 16-bit WAV with a small
+built-in synth (pluck, bass, flute, brass, reed, pad, drums). It needs no audio
+library and no external binary:
+```bash
+node scripts/render-wav.mjs song.mid song.wav
+```
+MP3 encoding is intentionally not included (it would pull in an LGPL encoder).
+
 ## Quick start
 1. Start the server: `node dist/mcp/index.js`
 2. Use an MCP client to call tools like `open_midi`, `get_tracks`, `insert_notes`, `commit`
