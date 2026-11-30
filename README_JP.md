@@ -21,11 +21,27 @@ npm run build
 
 ## 起動（stdio MCP サーバー）
 ```bash
-node dist/index.js
+node dist/mcp/index.js
 ```
 
+## 実行（CLI、MCP なし）
+同じコア処理を CLI からも使えます:
+```bash
+node dist/cli/index.js create --composition song.json --output song.mid
+node dist/cli/index.js inspect song.mid
+node dist/cli/index.js validate song.mid
+```
+- `create` の composition は `create_midi` ツールと同じ形式
+- `--project <dir>` でプロジェクトルートを指定（既定: カレントディレクトリ）
+- `validate` は問題があると終了コード 1
+
+## ディレクトリ構成
+- `src/core/` 共通の MIDI ロジック（リポジトリ、ハンドラ、スキーマ、ユーティリティ）
+- `src/mcp/` MCP サーバーのエントリとツール登録
+- `src/cli/` CLI のエントリとコマンド
+
 ## クイックスタート
-1. サーバーを起動: `node dist/index.js`
+1. サーバーを起動: `node dist/mcp/index.js`
 2. MCP クライアントから `open_midi`, `get_tracks`, `insert_notes`, `commit` などを呼び出す
 
 ## ツール概要

@@ -1,8 +1,8 @@
-﻿import { z } from "zod";
+import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { MidiRepository } from "./midi-repo.js";
-import { withErrorHandling } from "./midi-utils.js";
-import { createMidiHandlers } from "./midi-handlers.js";
+import { MidiRepository } from "../core/midi-repo.js";
+import { withErrorHandling } from "../core/midi-utils.js";
+import { createMidiHandlers } from "../core/midi-handlers.js";
 import {
   RangeSchema,
   FilterSchema,
@@ -13,7 +13,7 @@ import {
   NoteEventShortcutSchema,
   TimelineChangeSchema,
   ControllerEventSchema,
-} from "./tool-schemas.js";
+} from "../core/tool-schemas.js";
 
 export const registerMidiTools = (server: McpServer, repo: MidiRepository) => {
   const handlers = createMidiHandlers(repo);

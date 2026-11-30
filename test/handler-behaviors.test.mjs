@@ -3,8 +3,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import midiPkg from "@tonejs/midi";
-import { createMidiHandlers } from "../dist/midi-handlers.js";
-import { MidiRepository } from "../dist/midi-repo.js";
+import { createMidiHandlers } from "../dist/core/midi-handlers.js";
+import { MidiRepository } from "../dist/core/midi-repo.js";
 
 const { Midi } = midiPkg;
 

@@ -2,10 +2,15 @@
   "name": "midiMCP",
   "version": "1.0.0",
   "description": "",
-  "main": "dist/index.js",
+  "main": "dist/mcp/index.js",
+  "bin": {
+    "midi-cli": "dist/cli/index.js"
+  },
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "start": "node dist/mcp/index.js",
+    "cli": "node dist/cli/index.js",
     "test": "npm run build && node --test"
   },
   "dependencies": {

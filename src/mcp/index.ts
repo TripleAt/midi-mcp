@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { MidiRepository } from "./midi-repo.js";
+import { MidiRepository } from "../core/midi-repo.js";
 import { registerMidiTools } from "./tools.js";
 
 const server = new McpServer(

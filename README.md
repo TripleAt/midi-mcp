@@ -23,11 +23,27 @@ npm run build
 
 ## Run (stdio MCP server)
 ```bash
-node dist/index.js
+node dist/mcp/index.js
 ```
 
+## Run (CLI, no MCP layer)
+The same core handlers are also exposed as a plain CLI:
+```bash
+node dist/cli/index.js create --composition song.json --output song.mid
+node dist/cli/index.js inspect song.mid
+node dist/cli/index.js validate song.mid
+```
+- `create` takes the same composition shape as the `create_midi` tool
+- `--project <dir>` sets the project root (default: current directory)
+- `validate` exits with status 1 when it finds issues
+
+## Project layout
+- `src/core/` shared MIDI logic (repository, handlers, schemas, utils)
+- `src/mcp/` MCP server entry point and tool registration
+- `src/cli/` command line entry point and commands
+
 ## Quick start
-1. Start the server: `node dist/index.js`
+1. Start the server: `node dist/mcp/index.js`
 2. Use an MCP client to call tools like `open_midi`, `get_tracks`, `insert_notes`, `commit`
 
 ## Tools overview
