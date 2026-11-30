@@ -53,7 +53,7 @@ export const registerMidiTools = (server: McpServer, repo: MidiRepository) => {
     {
       title: "Save MIDI to new path",
       description:
-        "Save MIDI to a relative path. Signature: ({midiId, projectId?, relativePath}) -> {midiId, path}",
+        "Save MIDI to a relative path and make it the session's write target. Signature: ({midiId, projectId?, relativePath}) -> {midiId, path}",
       inputSchema: z.object({
         midiId: z.string(),
         projectId: z.string().optional(),
@@ -467,7 +467,7 @@ export const registerMidiTools = (server: McpServer, repo: MidiRepository) => {
     {
       title: "Set timeline",
       description:
-        "Set tempo and/or time signatures in one call. Signature: ({midiId, changes:[{type:'tempo',ticks,bpm}|{type:'time_signature',ticks,numerator,denominator}]}) -> ok",
+        "Set tempo and/or time signatures in one call; entries at other ticks are kept. Signature: ({midiId, changes:[{type:'tempo',ticks,bpm}|{type:'time_signature',ticks,numerator,denominator}]}) -> ok",
       inputSchema: z.object({
         midiId: z.string(),
         changes: z.array(TimelineChangeSchema),
@@ -480,8 +480,8 @@ export const registerMidiTools = (server: McpServer, repo: MidiRepository) => {
     "validate",
     {
       title: "Validate MIDI",
-      description: "Validate MIDI for common issues. Signature: ({midiId, ruleset?}) -> issues[]",
-      inputSchema: z.object({ midiId: z.string(), ruleset: z.string().optional() }),
+      description: "Validate MIDI for common issues. Signature: ({midiId}) -> issues[]",
+      inputSchema: z.object({ midiId: z.string() }),
     },
     withErrorHandling(handlers.validate)
   );

@@ -22,7 +22,12 @@ export const withErrorHandling =
     try {
       return await handler(args);
     } catch (e) {
-      const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+      const msg =
+        e instanceof Error
+          ? e.name && e.name !== "Error"
+            ? `${e.name}: ${e.message}`
+            : e.message
+          : String(e);
       return {
         isError: true,
         content: [{ type: "text", text: `Error: ${msg}` }],
@@ -346,24 +351,29 @@ export const buildScale = (key: string, scale: string) => {
 
 export const constrainNote = (midi: number, allowed: Set<number>, strategy: string) => {
   if (allowed.has(midi % 12)) return midi;
+
   const up = () => {
     for (let i = 1; i < 12; i++) {
       const candidate = midi + i;
-      if (allowed.has(candidate % 12)) return candidate;
+      if (candidate <= 127 && allowed.has(candidate % 12)) return candidate;
     }
-    return midi;
+    return undefined;
   };
   const down = () => {
     for (let i = 1; i < 12; i++) {
       const candidate = midi - i;
-      if (allowed.has((candidate + 1200) % 12)) return candidate;
+      if (candidate >= 0 && allowed.has(((candidate % 12) + 12) % 12)) return candidate;
     }
-    return midi;
+    return undefined;
   };
-  if (strategy === "up") return up();
-  if (strategy === "down") return down();
+
   const upNote = up();
   const downNote = down();
+
+  if (strategy === "up") return upNote ?? midi;
+  if (strategy === "down") return downNote ?? midi;
+  if (upNote === undefined) return downNote ?? midi;
+  if (downNote === undefined) return upNote;
   return Math.abs(upNote - midi) < Math.abs(midi - downNote) ? upNote : downNote;
 };
 

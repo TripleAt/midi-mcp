@@ -28,7 +28,7 @@ import {
   filterCc,
   filterPitchBends,
 } from "./midi-utils.js";
-import type { TimelineChangeSchema } from "./tool-schemas.js";
+import { CompositionSchema, type TimelineChangeSchema } from "./tool-schemas.js";
 import type { z } from "zod";
 
 const { Midi: MidiCtor } = midiPkg as unknown as {
@@ -51,9 +51,7 @@ const normalizeNoteForInsert = (midi: Midi, note: any) => {
       );
     } else if (normalized.duration !== undefined) {
       const treatAsSeconds =
-        normalized.time !== undefined ||
-        normalized.duration <= 10 ||
-        !Number.isInteger(normalized.duration);
+        normalized.time !== undefined || !Number.isInteger(normalized.duration);
       if (treatAsSeconds) {
         normalized.durationTicks = Math.max(
           1,
@@ -92,6 +90,16 @@ const addEventToTrack = (track: any, ev: any) => {
     value: ev.value,
     ticks: ev.ticks,
   });
+};
+
+const upsertByTicks = <T extends { ticks: number }>(
+  existing: readonly T[],
+  updates: readonly T[]
+): T[] => {
+  const merged = new Map<number, T>();
+  for (const item of existing) merged.set(item.ticks, { ...item });
+  for (const item of updates) merged.set(item.ticks, { ...item });
+  return [...merged.values()].sort((a, b) => a.ticks - b.ticks);
 };
 
 const toEventList = (
@@ -183,6 +191,7 @@ export const createMidiHandlers = (repo: MidiRepository) => {
     },
 
     closeMidi: async ({ midiId }: { midiId: string }) => {
+      getEntry(midiId);
       midiStore.delete(midiId);
       return ok(`closed ${midiId}`);
     },
@@ -600,17 +609,33 @@ export const createMidiHandlers = (repo: MidiRepository) => {
 
       for (const list of byPitch.values()) {
         list.sort((a, b) => a.ticks - b.ticks);
-        for (let i = 0; i < list.length - 1; i++) {
-          const current = list[i];
-          const next = list[i + 1];
-          const end = current.ticks + current.durationTicks;
-          if (end > next.ticks) {
-            if (mode === "trim") {
+
+        if (mode === "trim") {
+          for (let i = 0; i < list.length - 1; i++) {
+            const current = list[i];
+            const next = list[i + 1];
+            if (current.ticks + current.durationTicks > next.ticks) {
               current.durationTicks = Math.max(1, next.ticks - current.ticks);
-            } else {
-              track.notes = track.notes.filter((n: any) => n !== next);
             }
           }
+          continue;
+        }
+
+        // Keep the earliest note and drop everything that still overlaps it.
+        // Comparing against the surviving anchor (not just the next note) also
+        // catches chained overlaps such as A[0,100) B[50,60) C[70,80).
+        const dropped = new Set<any>();
+        let anchor = list[0];
+        for (let i = 1; i < list.length; i++) {
+          const candidate = list[i];
+          if (candidate.ticks < anchor.ticks + anchor.durationTicks) {
+            dropped.add(candidate);
+          } else {
+            anchor = candidate;
+          }
+        }
+        if (dropped.size > 0) {
+          track.notes = track.notes.filter((note: any) => !dropped.has(note));
         }
       }
       markDirty(entry);
@@ -677,11 +702,14 @@ export const createMidiHandlers = (repo: MidiRepository) => {
         }
       }
       if (tempos.length > 0) {
-        entry.midi.header.tempos = tempos.sort((a, b) => a.ticks - b.ticks);
+        // Upsert: keep tempo changes that were not mentioned so a single
+        // "set tempo at bar 2" no longer deletes the tempo at tick 0.
+        entry.midi.header.tempos = upsertByTicks(entry.midi.header.tempos, tempos);
       }
       if (timeSignatures.length > 0) {
-        entry.midi.header.timeSignatures = timeSignatures.sort(
-          (a, b) => a.ticks - b.ticks
+        entry.midi.header.timeSignatures = upsertByTicks(
+          entry.midi.header.timeSignatures,
+          timeSignatures
         );
       }
       if (entry.midi.header.timeSignatures.length === 0) {
@@ -747,6 +775,9 @@ export const createMidiHandlers = (repo: MidiRepository) => {
       ) {
         throw new Error("ppq must be a finite integer greater than or equal to 1");
       }
+      // A composition_file is raw JSON, so it gets the same validation as an
+      // inline composition instead of being trusted blindly.
+      data = CompositionSchema.parse(data);
       const midi = new MidiCtor();
       if (data.ppq !== undefined) {
         midi.header.fromJSON({ ...midi.header.toJSON(), ppq: data.ppq });
@@ -761,9 +792,13 @@ export const createMidiHandlers = (repo: MidiRepository) => {
       if (!data.timeSignatures || data.timeSignatures.length === 0) {
         midi.header.timeSignatures = defaultTimeSignatures();
       }
+      // tempos/timeSignatures were assigned as plain objects without the derived
+      // `time` field. Without this update, seconds<->ticks conversion inside
+      // @tonejs/midi binary-searches over `undefined` and never terminates.
+      safeUpdateHeader(midi);
       if (!data.tracks || data.tracks.length === 0) {
-        safeUpdateHeader(midi);
         const absOut = resolveProjectPath(projectId, outputPath);
+        await fs.mkdir(path.dirname(absOut), { recursive: true });
         await fs.writeFile(absOut, Buffer.from(midi.toArray()));
         return serialize({ filePath: absOut });
       }
@@ -778,7 +813,14 @@ export const createMidiHandlers = (repo: MidiRepository) => {
           continue;
         }
         for (const ev of trackDef.events) {
-          addEventToTrack(track, ev);
+          if (ev.type === "note") {
+            addEventToTrack(track, {
+              type: "note",
+              ...normalizeNoteForInsert(midi, ev),
+            });
+          } else {
+            addEventToTrack(track, ev);
+          }
         }
       }
       safeUpdateHeader(midi);
