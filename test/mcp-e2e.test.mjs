@@ -248,10 +248,11 @@ test("MCP server create/edit/save flow works end to end", async () => {
     assert.equal(edited.header.ppq, 480);
     assert.equal(edited.tracks[0].notes.length, 5);
     assert.equal(edited.tracks[1].notes.length, 2);
-    // set_timeline replaces the whole tempo map with the requested entries.
-    assert.equal(edited.header.tempos.length, 1);
-    assert.equal(edited.header.tempos[0].ticks, 1920);
-    assert.ok(Math.abs(edited.header.tempos[0].bpm - 90) < 0.01);
+    // set_timeline upserts, so the tempo at tick 0 survives next to the new one.
+    assert.equal(edited.header.tempos.length, 2);
+    assert.equal(edited.header.tempos[0].ticks, 0);
+    assert.equal(edited.header.tempos[1].ticks, 1920);
+    assert.ok(Math.abs(edited.header.tempos[1].bpm - 90) < 0.01);
 
     assert.equal(server.stderr().trim(), "");
   } finally {

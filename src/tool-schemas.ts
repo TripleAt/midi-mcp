@@ -153,25 +153,25 @@ export const InsertEventsSchema = z
     }
   );
 
+export const CompositionSchema = z.object({
+  ppq: z.number().int().min(1).optional(),
+  tempos: z.array(TempoChangeSchema).optional(),
+  timeSignatures: z.array(TimeSignatureChangeSchema).optional(),
+  tracks: z
+    .array(
+      z.object({
+        name: z.string().optional(),
+        channel: z.number().int().min(0).max(15).optional(),
+        instrument: z.number().int().min(0).max(127).optional(),
+        events: z.array(EventSchema).optional(),
+      })
+    )
+    .optional(),
+});
+
 export const CreateMidiSchema = z.object({
   projectId: z.string().default("default"),
-  composition: z
-    .object({
-      ppq: z.number().int().min(1).optional(),
-      tempos: z.array(TempoChangeSchema).optional(),
-      timeSignatures: z.array(TimeSignatureChangeSchema).optional(),
-      tracks: z
-        .array(
-          z.object({
-            name: z.string().optional(),
-            channel: z.number().int().min(0).max(15).optional(),
-            instrument: z.number().int().min(0).max(127).optional(),
-            events: z.array(EventSchema).optional(),
-          })
-        )
-        .optional(),
-    })
-    .optional(),
+  composition: CompositionSchema.optional(),
   composition_file: z.string().optional(),
   outputPath: z.string(),
 });
