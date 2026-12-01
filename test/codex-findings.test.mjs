@@ -131,3 +131,25 @@ test("diff keeps pitch bend differences at 14-bit resolution", async (t) => {
   assert.equal(diff.added, 1);
   assert.equal(diff.removed, 1);
 });
+
+test("diff treats the clamped maximum bend as identical", async (t) => {
+  const repo = new MidiRepository();
+  const handlers = createMidiHandlers(repo);
+  const shared = { repo, handlers };
+  const a = await createSession(t, { ppq: 480, tempos: [{ ticks: 0, bpm: 120 }], tracks: [{ name: "A", events: [] }] }, "bend-max-a", shared);
+  const b = await createSession(t, { ppq: 480, tempos: [{ ticks: 0, bpm: 120 }], tracks: [{ name: "B", events: [] }] }, "bend-max-b", shared);
+
+  await handlers.insertControllers({
+    midiId: a.midiId,
+    trackId: 0,
+    events: [{ type: "pitchbend", value: 1, ticks: 0 }],
+  });
+  await handlers.insertControllers({
+    midiId: b.midiId,
+    trackId: 0,
+    events: [{ type: "pitchbend", value: 8191 / 8192, ticks: 0 }],
+  });
+
+  const diff = parse(await handlers.diff({ midiIdA: a.midiId, midiIdB: b.midiId }));
+  assert.equal(diff.identical, true);
+});
