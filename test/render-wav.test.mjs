@@ -7,7 +7,7 @@ import { createMidiHandlers } from "../dist/core/midi-handlers.js";
 import { MidiRepository } from "../dist/core/midi-repo.js";
 
 const root = process.cwd();
-const renderer = path.join(root, "scripts", "render-wav.mjs");
+const renderer = path.join(root, "Tools", "render-wav.mjs");
 
 const readWav = async (file) => {
   const buffer = await fs.readFile(file);
@@ -78,5 +78,5 @@ test("render-wav writes a stereo 16-bit WAV from a MIDI file", async (t) => {
 test("render-wav rejects a missing input file", async () => {
   const result = spawnSync(process.execPath, [renderer], { encoding: "utf8" });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /Usage: node scripts\/render-wav\.mjs/);
+  assert.match(result.stderr, /Usage: node Tools\/render-wav\.mjs/);
 });

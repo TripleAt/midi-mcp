@@ -11,7 +11,8 @@
     "build": "tsc",
     "start": "node dist/mcp/index.js",
     "cli": "node dist/cli/index.js",
-    "render": "node scripts/render-wav.mjs",
+    "render": "node Tools/render-wav.mjs",
+    "example": "node sample/make-jingle.mjs",
     "test": "npm run build && node --test"
   },
   "dependencies": {

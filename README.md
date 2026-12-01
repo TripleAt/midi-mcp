@@ -41,13 +41,15 @@ node dist/cli/index.js validate song.mid
 - `src/core/` shared MIDI logic (repository, handlers, schemas, utils)
 - `src/mcp/` MCP server entry point and tool registration
 - `src/cli/` command line entry point and commands
+- `Tools/` product tools (WAV renderer); not part of the build
+- `sample/` sample material and its generator (not part of the package)
 
 ## Render to WAV
-`scripts/render-wav.mjs` turns a MIDI file into a stereo 16-bit WAV with a small
+`Tools/render-wav.mjs` turns a MIDI file into a stereo 16-bit WAV with a small
 built-in synth (pluck, bass, flute, brass, reed, pad, drums). It needs no audio
 library and no external binary:
 ```bash
-node scripts/render-wav.mjs song.mid song.wav
+node Tools/render-wav.mjs song.mid song.wav
 ```
 MP3 encoding is intentionally not included (it would pull in an LGPL encoder).
 
