@@ -1,4 +1,5 @@
 import path from "path";
+import { promises as fs } from "fs";
 import type { Midi } from "@tonejs/midi";
 import { safeUpdateHeader } from "./midi-utils.js";
 
@@ -9,6 +10,8 @@ export type MidiEntry = {
   midi: Midi;
   dirty: boolean;
   lastBackupId?: string;
+  /** Bytes last read from or written to `path`, used to detect real changes. */
+  savedBytes?: Uint8Array;
 };
 
 export type BackupEntry = {
@@ -16,6 +19,35 @@ export type BackupEntry = {
   projectId: string;
   path?: string;
   bytes: Uint8Array;
+};
+
+const isInside = (base: string, target: string) => {
+  const relative = path.relative(base, target);
+  return (
+    relative === "" ||
+    (!relative.startsWith(`..${path.sep}`) && relative !== ".." && !path.isAbsolute(relative))
+  );
+};
+
+/**
+ * Resolve a path the way the OS will, following symlinks, so a link inside the
+ * project root cannot be used to read or write outside of it.
+ */
+const realpathAllowingMissing = async (target: string): Promise<string> => {
+  let current = target;
+  const suffix: string[] = [];
+
+  for (;;) {
+    try {
+      const real = await fs.realpath(current);
+      return path.join(real, ...suffix.reverse());
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) return target;
+      suffix.push(path.basename(current));
+      current = parent;
+    }
+  }
 };
 
 export class MidiRepository {
@@ -29,21 +61,28 @@ export class MidiRepository {
       .slice(2, 8)}`;
   }
 
-  resolveProjectPath(projectId: string, relativePath: string) {
+  async resolveProjectPath(projectId: string, relativePath: string) {
     const base = this.projects.get(projectId);
     if (!base) {
       throw new Error(`projectId not found: ${projectId}`);
     }
+
     const absBase = path.resolve(base);
     const abs = path.resolve(absBase, relativePath);
-    const rel = path.relative(absBase, abs);
-    if (rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel))) {
-      return abs;
+    if (!isInside(absBase, abs)) {
+      throw new Error("Path escapes project root");
     }
-    throw new Error("Path escapes project root");
+
+    const realBase = await fs.realpath(absBase);
+    const realTarget = await realpathAllowingMissing(abs);
+    if (!isInside(realBase, realTarget)) {
+      throw new Error("Path escapes project root");
+    }
+
+    return abs;
   }
 
-  reportsDir(projectId: string) {
+  async reportsDir(projectId: string) {
     return this.resolveProjectPath(projectId, "reports");
   }
 

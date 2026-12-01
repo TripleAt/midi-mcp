@@ -441,3 +441,49 @@ export const filterPitchBends = (
     return !matchFilter("pitchbend", { channel: getPitchBendChannel(pb, track) }, filter);
   });
 };
+
+/**
+ * MIDI has no note identity, so overlapping notes of the same pitch and channel
+ * cannot be represented: a reader pairs the first note-off with the oldest
+ * note-on. Trim the earlier note and drop exact duplicates so the file that is
+ * written plays back the way the session sounds.
+ */
+export const resolveOverlappingNotes = (midi: Midi): number => {
+  let resolved = 0;
+
+  for (const track of midi.tracks) {
+    const groups = new Map<string, any[]>();
+    for (const note of track.notes) {
+      const key = `${note.midi}:${getNoteChannel(note, track)}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(note);
+    }
+
+    const dropped = new Set<any>();
+    for (const list of groups.values()) {
+      list.sort((a, b) => a.ticks - b.ticks || b.durationTicks - a.durationTicks);
+      let anchor = list[0];
+      for (let i = 1; i < list.length; i++) {
+        const candidate = list[i];
+        if (candidate.ticks >= anchor.ticks + anchor.durationTicks) {
+          anchor = candidate;
+          continue;
+        }
+        if (candidate.ticks <= anchor.ticks) {
+          // Same start tick: both notes can never sound, keep the longer one.
+          dropped.add(candidate);
+        } else {
+          anchor.durationTicks = candidate.ticks - anchor.ticks;
+          anchor = candidate;
+        }
+        resolved += 1;
+      }
+    }
+
+    if (dropped.size > 0) {
+      track.notes = track.notes.filter((note: any) => !dropped.has(note));
+    }
+  }
+
+  return resolved;
+};

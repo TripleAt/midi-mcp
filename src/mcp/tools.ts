@@ -491,7 +491,7 @@ export const registerMidiTools = (server: McpServer, repo: MidiRepository) => {
     {
       title: "Diff MIDI",
       description:
-        "Diff two MIDI ids. Signature: ({midiIdA, midiIdB, range?}) -> {tracksA, tracksB, notesA, notesB}",
+        "Diff two MIDI ids by event content. Signature: ({midiIdA, midiIdB, range?}) -> {tracksA, tracksB, notesA, notesB, eventsA, eventsB, added, removed, identical}",
       inputSchema: z.object({
         midiIdA: z.string(),
         midiIdB: z.string(),

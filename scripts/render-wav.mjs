@@ -96,6 +96,60 @@ const voiceCrash = (start, velocity, pan) => {
   }
 };
 
+const voiceClap = (start, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil(0.25 * SR);
+  let previous = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    const noise = Math.random() * 2 - 1;
+    const band = noise - previous * 0.6;
+    previous = noise;
+    // three quick bursts stacked like a room full of hands
+    const burst = Math.exp(-t * 60) + 0.6 * Math.exp(-Math.max(0, t - 0.012) * 90) + 0.4 * Math.exp(-Math.max(0, t - 0.026) * 120);
+    write(begin + i, band * burst * velocity * 0.22, pan);
+  }
+};
+
+const voiceShaker = (start, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil(0.12 * SR);
+  let previous = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    const noise = Math.random() * 2 - 1;
+    const high = noise - previous;
+    previous = noise;
+    write(begin + i, high * Math.exp(-t * 45) * velocity * 0.1, pan);
+  }
+};
+
+const voiceBlip = (freq, start, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil(0.12 * SR);
+  let phase = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    phase += period(freq);
+    const env = Math.exp(-t * 55);
+    write(begin + i, (Math.sin(phase) + 0.4 * Math.sin(phase * 2.7)) * env * velocity * 0.16, pan);
+  }
+};
+
+const voiceTambourine = (start, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil(0.4 * SR);
+  let previous = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    const noise = Math.random() * 2 - 1;
+    const high = noise - previous * 0.1;
+    previous = noise;
+    const shimmer = 0.5 + 0.5 * Math.sin(2 * Math.PI * 42 * t);
+    write(begin + i, high * Math.exp(-t * 9) * shimmer * velocity * 0.1, pan);
+  }
+};
+
 // --- pitched voices --------------------------------------------------------
 const voiceBass = (freq, start, duration, velocity, pan) => {
   const begin = Math.floor(start * SR);
@@ -244,6 +298,7 @@ const voicePad = (freq, start, duration, velocity, pan) => {
 };
 
 const pans = { 0: 0.5, 1: 0.5, 2: 0.4, 3: 0.62, 4: 0.5, 9: 0.5 };
+const unsupportedPercussion = new Set();
 
 for (const track of midi.tracks) {
   const channel = track.channel;
@@ -259,9 +314,14 @@ for (const track of midi.tracks) {
     if (channel === 9) {
       if (note.midi === 35 || note.midi === 36) voiceKick(start, velocity, pan);
       else if ([37, 38, 40].includes(note.midi)) voiceSnare(start, velocity, pan);
+      else if (note.midi === 39) voiceClap(start, velocity, pan);
       else if ([42, 44].includes(note.midi)) voiceHat(start, velocity, 0.56, false);
       else if (note.midi === 46) voiceHat(start, velocity, 0.56, true);
       else if ([49, 51, 52, 55, 57].includes(note.midi)) voiceCrash(start, velocity, pan);
+      else if ([70, 82, 73].includes(note.midi)) voiceShaker(start, velocity, pan);
+      else if ([75, 76, 77].includes(note.midi)) voiceBlip(1200, start, velocity, pan);
+      else if (note.midi === 54) voiceTambourine(start, velocity, pan);
+      else unsupportedPercussion.add(note.midi);
       continue;
     }
 
@@ -335,6 +395,20 @@ for (let i = 0; i < frames; i++) {
 }
 const gain = peak > 0 ? 0.9 / peak : 1;
 
+if (peak === 0) {
+  console.error(
+    "Error: the rendered WAV is silent. The MIDI may use instruments or percussion notes this renderer has no voice for."
+  );
+  process.exitCode = 1;
+}
+
+const warnings = [];
+if (unsupportedPercussion.size > 0) {
+  const notes = [...unsupportedPercussion].sort((a, b) => a - b).join(", ");
+  warnings.push(`no voice for percussion note(s): ${notes}`);
+  console.error(`warning: no voice for percussion note(s): ${notes}`);
+}
+
 const fadeStart = Math.floor((totalSeconds - 1.8) * SR);
 const buffer = Buffer.alloc(44 + frames * 4);
 buffer.write("RIFF", 0);
@@ -367,5 +441,6 @@ console.log(
     seconds: +totalSeconds.toFixed(1),
     bytes: buffer.length,
     peak: +peak.toFixed(3),
+    warnings,
   })
 );

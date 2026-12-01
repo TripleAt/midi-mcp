@@ -27,12 +27,26 @@ import {
   filterNotes,
   filterCc,
   filterPitchBends,
+  resolveOverlappingNotes,
 } from "./midi-utils.js";
-import { CompositionSchema, type TimelineChangeSchema } from "./tool-schemas.js";
+import { encodeMidi } from "./midi-encode.js";
+import {
+  CompositionSchema,
+  NoteEventShortcutSchema,
+  type TimelineChangeSchema,
+} from "./tool-schemas.js";
 import type { z } from "zod";
 
 const { Midi: MidiCtor } = midiPkg as unknown as {
   Midi: typeof import("@tonejs/midi").Midi;
+};
+
+const sameBytes = (a: Uint8Array, b: Uint8Array) => {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
 };
 
 const normalizeNoteForInsert = (midi: Midi, note: any) => {
@@ -43,20 +57,26 @@ const normalizeNoteForInsert = (midi: Midi, note: any) => {
     normalized.ticks = Math.max(0, Math.round(header.secondsToTicks(normalized.time)));
   }
 
+  // Seconds-based durations must be converted between the note's own start and
+  // end, otherwise a tempo change inside the note stretches the result.
+  const secondsToDurationTicks = (seconds: number) => {
+    const startTicks = normalized.ticks ?? 0;
+    const startSeconds =
+      normalized.time !== undefined
+        ? normalized.time
+        : header.ticksToSeconds(startTicks);
+    const endTicks = header.secondsToTicks(startSeconds + seconds);
+    return Math.max(1, Math.round(endTicks - startTicks));
+  };
+
   if (normalized.durationTicks === undefined) {
     if (normalized.durationSeconds !== undefined) {
-      normalized.durationTicks = Math.max(
-        1,
-        Math.round(header.secondsToTicks(normalized.durationSeconds))
-      );
+      normalized.durationTicks = secondsToDurationTicks(normalized.durationSeconds);
     } else if (normalized.duration !== undefined) {
       const treatAsSeconds =
         normalized.time !== undefined || !Number.isInteger(normalized.duration);
       if (treatAsSeconds) {
-        normalized.durationTicks = Math.max(
-          1,
-          Math.round(header.secondsToTicks(normalized.duration))
-        );
+        normalized.durationTicks = secondsToDurationTicks(normalized.duration);
       } else {
         normalized.durationTicks = Math.max(1, Math.round(normalized.duration));
       }
@@ -173,7 +193,7 @@ export const createMidiHandlers = (repo: MidiRepository) => {
     listProjects: async () => serialize([{ id: "default", path: process.cwd() }]),
 
     openMidi: async ({ projectId, relativePath }: { projectId: string; relativePath: string }) => {
-      const absPath = resolveProjectPath(
+      const absPath = await resolveProjectPath(
         projectId,
         requirePath("relativePath", relativePath)
       );
@@ -186,6 +206,7 @@ export const createMidiHandlers = (repo: MidiRepository) => {
         path: absPath,
         midi,
         dirty: false,
+        savedBytes: bytes,
       });
       return serialize({ midiId, path: absPath });
     },
@@ -199,13 +220,16 @@ export const createMidiHandlers = (repo: MidiRepository) => {
     saveAs: async ({ midiId, projectId, relativePath }: { midiId: string; projectId?: string; relativePath: string }) => {
       const entry = getEntry(midiId);
       const targetProjectId = projectId ?? entry.projectId;
-      const absPath = resolveProjectPath(
+      const absPath = await resolveProjectPath(
         targetProjectId,
         requirePath("relativePath", relativePath)
       );
-      await fs.writeFile(absPath, Buffer.from(entry.midi.toArray()));
+      resolveOverlappingNotes(entry.midi);
+      const bytes = encodeMidi(entry.midi);
+      await fs.writeFile(absPath, Buffer.from(bytes));
       entry.projectId = targetProjectId;
       entry.path = absPath;
+      entry.savedBytes = bytes;
       entry.dirty = false;
       return serialize({ midiId, path: absPath });
     },
@@ -218,7 +242,19 @@ export const createMidiHandlers = (repo: MidiRepository) => {
       if (!entry.dirty) {
         return ok("noop");
       }
-      await fs.writeFile(entry.path, Buffer.from(entry.midi.toArray()));
+
+      resolveOverlappingNotes(entry.midi);
+      const bytes = encodeMidi(entry.midi);
+
+      // `revert` and `restore` can move the session back to content that was
+      // never written, so compare bytes instead of trusting the dirty flag.
+      if (entry.savedBytes && sameBytes(bytes, entry.savedBytes)) {
+        entry.dirty = false;
+        return ok("noop");
+      }
+
+      await fs.writeFile(entry.path, Buffer.from(bytes));
+      entry.savedBytes = bytes;
       entry.dirty = false;
       return ok("ok");
     },
@@ -230,7 +266,7 @@ export const createMidiHandlers = (repo: MidiRepository) => {
         id: backupId,
         projectId: entry.projectId,
         path: entry.path,
-        bytes: new Uint8Array(entry.midi.toArray()),
+        bytes: encodeMidi(entry.midi),
       });
       entry.lastBackupId = backupId;
       return serialize({ backupId });
@@ -246,7 +282,8 @@ export const createMidiHandlers = (repo: MidiRepository) => {
         projectId: backup.projectId,
         path: backup.path,
         midi,
-        dirty: false,
+        // The restored bytes may differ from what is on disk.
+        dirty: true,
       });
       return serialize({ midiId });
     },
@@ -259,7 +296,8 @@ export const createMidiHandlers = (repo: MidiRepository) => {
       if (!backup) throw new Error(`backupId not found: ${backupId}`);
       entry.midi = new MidiCtor(backup.bytes);
       safeUpdateHeader(entry.midi);
-      entry.dirty = false;
+      // Restored content may still differ from the file, so let commit decide.
+      entry.dirty = true;
       return ok("ok");
     },
 
@@ -454,17 +492,33 @@ export const createMidiHandlers = (repo: MidiRepository) => {
       notes_file?: string;
     }) => {
       const entry = getEntry(midiId);
-      let resolvedNotes: any[] = notes ?? [];
+
+      const validateNotes = (list: unknown[], source: string) =>
+        list.map((note, index) => {
+          const parsed = NoteEventShortcutSchema.safeParse(note);
+          if (!parsed.success) {
+            const issue = parsed.error.issues[0];
+            const field = issue?.path.join(".") || "note";
+            throw new Error(`${source}[${index}]: ${field} ${issue?.message ?? "is invalid"}`);
+          }
+          return parsed.data;
+        });
+
+      let resolvedNotes: any[] = validateNotes(notes ?? [], "notes");
       if (notes_file) {
-        const absPath = resolveProjectPath(entry.projectId, requirePath("notes_file", notes_file));
+        const absPath = await resolveProjectPath(
+          entry.projectId,
+          requirePath("notes_file", notes_file)
+        );
         const raw = JSON.parse(await fs.readFile(absPath, "utf8"));
         const fileNotes = Array.isArray(raw) ? raw : raw?.notes;
         if (!Array.isArray(fileNotes)) {
           throw new Error("notes_file must be a JSON array or an object with a notes array");
         }
-        resolvedNotes = resolvedNotes.concat(fileNotes);
+        // A notes_file used to bypass the schema that inline notes go through.
+        resolvedNotes = resolvedNotes.concat(validateNotes(fileNotes, "notes_file"));
       }
-      if (!resolvedNotes || resolvedNotes.length === 0) {
+      if (resolvedNotes.length === 0) {
         throw new Error("insert_notes requires at least one note");
       }
       const track = getTrack(entry.midi, trackId);
@@ -650,10 +704,23 @@ export const createMidiHandlers = (repo: MidiRepository) => {
         .filter((n: any) => inRange(n.ticks, range))
         .filter((n: any) => matchFilter("note", { midi: n.midi, channel: getNoteChannel(n, track) }, filter))
         .sort((a: any, b: any) => a.ticks - b.ticks);
-      for (let i = 0; i < notes.length - 1; i++) {
-        const current = notes[i];
-        const next = notes[i + 1];
-        current.durationTicks = Math.max(1, next.ticks - current.ticks - gap);
+
+      // Notes that start together (chords) share the same next onset; treating
+      // them as separate steps would collapse all but the last one to 1 tick.
+      const byOnset = new Map<number, any[]>();
+      for (const note of notes) {
+        if (!byOnset.has(note.ticks)) byOnset.set(note.ticks, []);
+        byOnset.get(note.ticks)!.push(note);
+      }
+      const onsets = [...byOnset.keys()].sort((a, b) => a - b);
+
+      for (let i = 0; i < onsets.length - 1; i++) {
+        const start = onsets[i];
+        const next = onsets[i + 1];
+        const duration = Math.max(1, next - start - gap);
+        for (const note of byOnset.get(start)!) {
+          note.durationTicks = duration;
+        }
       }
       markDirty(entry);
       return ok("ok");
@@ -728,23 +795,70 @@ export const createMidiHandlers = (repo: MidiRepository) => {
     diff: async ({ midiIdA, midiIdB, range }: { midiIdA: string; midiIdB: string; range?: any }) => {
       const a = getEntry(midiIdA);
       const b = getEntry(midiIdB);
-      const countNotes = (midi: Midi) =>
-        midi.tracks.reduce((sum: number, _t: any, i: number) => {
-          return sum + toEventList(getTrack, midi, i, range).filter((e) => e.type === "note").length;
-        }, 0);
-      const summary = {
+
+      const collect = (midi: Midi) => {
+        const events: any[] = [];
+        midi.tracks.forEach((_track, index) => {
+          for (const event of toEventList(getTrack, midi, index, range)) {
+            events.push({ trackId: index, ...event });
+          }
+        });
+        return events;
+      };
+
+      const keyOf = (event: any) => {
+        const base = `${event.trackId}:${event.type}`;
+        if (event.type === "note") {
+          return `${base}:${event.midi}:${event.ticks}:${event.durationTicks}:${event.velocity.toFixed(3)}`;
+        }
+        if (event.type === "cc") {
+          return `${base}:${event.number}:${event.ticks}:${event.value.toFixed(3)}`;
+        }
+        return `${base}:${event.ticks}:${event.value.toFixed(3)}`;
+      };
+
+      const countsOf = (events: any[]) => {
+        const counts = new Map<string, number>();
+        for (const event of events) {
+          const key = keyOf(event);
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        return counts;
+      };
+
+      const eventsA = collect(a.midi);
+      const eventsB = collect(b.midi);
+      const countsA = countsOf(eventsA);
+      const countsB = countsOf(eventsB);
+
+      // Compare event keys, not just totals, so a pitch or timing change with
+      // the same number of notes still shows up as a difference.
+      let added = 0;
+      let removed = 0;
+      for (const [key, count] of countsB) {
+        added += Math.max(0, count - (countsA.get(key) ?? 0));
+      }
+      for (const [key, count] of countsA) {
+        removed += Math.max(0, count - (countsB.get(key) ?? 0));
+      }
+
+      return serialize({
         tracksA: a.midi.tracks.length,
         tracksB: b.midi.tracks.length,
-        notesA: countNotes(a.midi),
-        notesB: countNotes(b.midi),
-      };
-      return serialize(summary);
+        notesA: eventsA.filter((event) => event.type === "note").length,
+        notesB: eventsB.filter((event) => event.type === "note").length,
+        eventsA: eventsA.length,
+        eventsB: eventsB.length,
+        added,
+        removed,
+        identical: added === 0 && removed === 0,
+      });
     },
 
     exportReport: async ({ midiId, format }: { midiId: string; format: "json" | "txt" }) => {
       const entry = getEntry(midiId);
       const issues = collectIssues(entry.midi);
-      const dir = reportsDir(entry.projectId);
+      const dir = await reportsDir(entry.projectId);
       await fs.mkdir(dir, { recursive: true });
       const outPath = path.join(dir, `midi-report-${midiId}.${format}`);
       const text = format === "json" ? JSON.stringify(issues) : JSON.stringify(issues, null, 2);
@@ -759,7 +873,7 @@ export const createMidiHandlers = (repo: MidiRepository) => {
       requirePath("outputPath", outputPath);
       let data = composition;
       if (composition_file) {
-        const absPath = resolveProjectPath(
+        const absPath = await resolveProjectPath(
           projectId,
           requirePath("composition_file", composition_file)
         );
@@ -797,9 +911,10 @@ export const createMidiHandlers = (repo: MidiRepository) => {
       // @tonejs/midi binary-searches over `undefined` and never terminates.
       safeUpdateHeader(midi);
       if (!data.tracks || data.tracks.length === 0) {
-        const absOut = resolveProjectPath(projectId, outputPath);
+        const absOut = await resolveProjectPath(projectId, outputPath);
+        resolveOverlappingNotes(midi);
         await fs.mkdir(path.dirname(absOut), { recursive: true });
-        await fs.writeFile(absOut, Buffer.from(midi.toArray()));
+        await fs.writeFile(absOut, Buffer.from(encodeMidi(midi)));
         return serialize({ filePath: absOut });
       }
       for (const trackDef of data.tracks) {
@@ -824,9 +939,10 @@ export const createMidiHandlers = (repo: MidiRepository) => {
         }
       }
       safeUpdateHeader(midi);
-      const absOut = resolveProjectPath(projectId, outputPath);
+      const absOut = await resolveProjectPath(projectId, outputPath);
+      resolveOverlappingNotes(midi);
       await fs.mkdir(path.dirname(absOut), { recursive: true });
-      await fs.writeFile(absOut, Buffer.from(midi.toArray()));
+      await fs.writeFile(absOut, Buffer.from(encodeMidi(midi)));
       return serialize({ filePath: absOut });
     },
   };
