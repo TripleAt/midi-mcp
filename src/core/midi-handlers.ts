@@ -809,12 +809,16 @@ export const createMidiHandlers = (repo: MidiRepository) => {
       const keyOf = (event: any) => {
         const base = `${event.trackId}:${event.type}`;
         if (event.type === "note") {
-          return `${base}:${event.midi}:${event.ticks}:${event.durationTicks}:${event.velocity.toFixed(3)}`;
+          const velocity = Math.round(event.velocity * 127);
+          return `${base}:${event.midi}:${event.ticks}:${event.durationTicks}:${velocity}`;
         }
         if (event.type === "cc") {
-          return `${base}:${event.number}:${event.ticks}:${event.value.toFixed(3)}`;
+          const value = Math.round(event.value * 127);
+          return `${base}:${event.number}:${event.ticks}:${value}`;
         }
-        return `${base}:${event.ticks}:${event.value.toFixed(3)}`;
+        // Pitch bend is written as a 14-bit value; compare at that resolution.
+        const bend = Math.round(event.value * 8192);
+        return `${base}:${event.ticks}:${bend}`;
       };
 
       const countsOf = (events: any[]) => {

@@ -10,6 +10,11 @@ type EncodedEvent = { absoluteTime: number; priority: number; event: Record<stri
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 
+// Same order @tonejs/midi uses to map MIDI key-signature fifths to a key name.
+const KEY_SIGNATURE_FIFTHS = [
+  "Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#",
+];
+
 const push = (
   list: EncodedEvent[],
   absoluteTime: number,
@@ -53,6 +58,23 @@ export const encodeMidi = (midi: Midi): Uint8Array => {
       denominator: signature.timeSignature[1],
       metronome: 24,
       thirtyseconds: 8,
+    });
+  }
+  // @tonejs/midi keeps key signatures and free-text meta outside the track
+  // model; carry them over so saving an imported file does not strip them.
+  for (const signature of midi.header.keySignatures) {
+    push(conductor, signature.ticks, 4, {
+      meta: true,
+      type: "keySignature",
+      key: KEY_SIGNATURE_FIFTHS.indexOf(signature.key) - 7,
+      scale: signature.scale === "minor" ? 1 : 0,
+    });
+  }
+  for (const event of midi.header.meta) {
+    push(conductor, event.ticks, 4, {
+      meta: true,
+      type: event.type,
+      text: event.text,
     });
   }
 
@@ -113,7 +135,10 @@ export const encodeMidi = (midi: Midi): Uint8Array => {
     return events;
   });
 
-  push(conductor, 0, 9, { meta: true, type: "endOfTrack" });
+  push(conductor, conductor.reduce((max, entry) => Math.max(max, entry.absoluteTime), 0), 9, {
+    meta: true,
+    type: "endOfTrack",
+  });
 
   return new Uint8Array(
     writeMidi(
