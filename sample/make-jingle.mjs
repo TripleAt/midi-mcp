@@ -1,11 +1,10 @@
 ﻿import midiPkg from "@tonejs/midi";
 
 const { Midi } = midiPkg;
-import { mkdirSync, writeFileSync } from "fs";
+import { writeFileSync } from "fs";
 import path from "path";
 
-const outDir = path.resolve("jingles");
-mkdirSync(outDir, { recursive: true });
+const outDir = import.meta.dirname;
 
 const midi = new Midi();
 

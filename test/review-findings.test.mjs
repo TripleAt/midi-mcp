@@ -223,7 +223,7 @@ test("diff detects a pitch change even when the note count is the same", async (
 });
 
 const render = (midiPath, wavPath) =>
-  spawnSync(process.execPath, [path.join(root, "scripts", "render-wav.mjs"), midiPath, wavPath], {
+  spawnSync(process.execPath, [path.join(root, "Tools", "render-wav.mjs"), midiPath, wavPath], {
     cwd: root,
     encoding: "utf8",
   });

@@ -39,13 +39,15 @@ node dist/cli/index.js validate song.mid
 - `src/core/` 共通の MIDI ロジック（リポジトリ、ハンドラ、スキーマ、ユーティリティ）
 - `src/mcp/` MCP サーバーのエントリとツール登録
 - `src/cli/` CLI のエントリとコマンド
+- `Tools/` 製品に付属する補助ツール（WAV レンダラー）。ビルド対象外
+- `sample/` サンプル素材とその生成スクリプト。パッケージには含めない
 
 ## WAV 書き出し
-`scripts/render-wav.mjs` は MIDI をステレオ 16bit WAV に変換します（内蔵の簡易シンセ:
+`Tools/render-wav.mjs` は MIDI をステレオ 16bit WAV に変換します（内蔵の簡易シンセ:
 プラック / ベース / フルート / ブラス / リード / パッド / ドラム）。音声ライブラリも
 外部バイナリも不要です:
 ```bash
-node scripts/render-wav.mjs song.mid song.wav
+node Tools/render-wav.mjs song.mid song.wav
 ```
 MP3 変換は意図的に含めていません（LGPL のエンコーダを依存に加えないため）。
 
