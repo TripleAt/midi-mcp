@@ -806,15 +806,24 @@ export const createMidiHandlers = (repo: MidiRepository) => {
         return events;
       };
 
+      const clamp = (value: number, low: number, high: number) =>
+        Math.min(high, Math.max(low, value));
+
       const keyOf = (event: any) => {
         const base = `${event.trackId}:${event.type}`;
         if (event.type === "note") {
-          return `${base}:${event.midi}:${event.ticks}:${event.durationTicks}:${event.velocity.toFixed(3)}`;
+          // Match encodeMidi: velocity is written as 1..127.
+          const velocity = clamp(Math.round(event.velocity * 127), 1, 127);
+          return `${base}:${event.midi}:${event.ticks}:${event.durationTicks}:${velocity}`;
         }
         if (event.type === "cc") {
-          return `${base}:${event.number}:${event.ticks}:${event.value.toFixed(3)}`;
+          const value = clamp(Math.round(event.value * 127), 0, 127);
+          return `${base}:${event.number}:${event.ticks}:${value}`;
         }
-        return `${base}:${event.ticks}:${event.value.toFixed(3)}`;
+        // Pitch bend is written as a 14-bit value clamped to [-8192, 8191];
+        // compare at that resolution so 1 and 8191/8192 stay identical.
+        const bend = clamp(Math.round(event.value * 8192), -8192, 8191);
+        return `${base}:${event.ticks}:${bend}`;
       };
 
       const countsOf = (events: any[]) => {
