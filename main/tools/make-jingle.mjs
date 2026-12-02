@@ -1,10 +1,12 @@
 ﻿import midiPkg from "@tonejs/midi";
 
 const { Midi } = midiPkg;
-import { writeFileSync } from "fs";
+import { mkdirSync, writeFileSync } from "fs";
 import path from "path";
 
-const outDir = import.meta.dirname;
+// Generated material lives under sample/ at the repository root.
+const outDir = path.resolve(import.meta.dirname, "..", "..", "sample");
+mkdirSync(outDir, { recursive: true });
 
 const midi = new Midi();
 

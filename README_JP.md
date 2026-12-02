@@ -39,7 +39,7 @@ node main/dist/cli/index.js validate song.mid
 - `main/src/core/` 共通の MIDI ロジック（リポジトリ、ハンドラ、スキーマ、ユーティリティ）
 - `main/src/mcp/` MCP サーバーのエントリとツール登録
 - `main/src/cli/` CLI のエントリとコマンド
-- `main/tools/` 製品に付属する補助ツール（WAV レンダラー）。ビルド対象外
+- `main/tools/` 製品に付属する補助ツール（WAV レンダラー、サンプル生成）。ビルド対象外
 - `main/tests/` node:test のテスト
 - `sample/` サンプル素材とその生成スクリプト。パッケージには含めない
 
