@@ -23,7 +23,7 @@ description: Sets meter, subdivision, swing and accent placement so a track feel
 | Meter | 4/4 |
 | Subdivision | 8th for pop, 16th for funk, compound for jigs |
 | Tempo | 90–120 BPM (ballad 60–80, funk 95–115, jig 110–130) |
-| Swing | 0 for straight, 0.1–0.2 for shuffle |
+| Swing | 0 straight · 0.1–0.2 light · ≈0.667 for a 2:1 shuffle at `1/8` |
 
 ## 1. Lay the pulse
 
@@ -63,7 +63,9 @@ Unlisted percussion is reported as a warning and renders silent.
 
 1. Write on the grid (`quantize` with `strength` 1 only if the input is messy).
 2. Apply feel with `humanize`: `timingMs` 2–6 ms and `velocity` 0.05–0.1.
-3. Swing: use `quantize` with `swing` 0.1–0.2 instead of shifting notes by hand.
+3. Swing: `quantize` delays odd grid positions by `(gridTicks / 2) * swing`.
+   - Light swing: `grid: "1/8"`, `swing` 0.1–0.2 (moves 12–24 ticks).
+   - 2:1 shuffle: `grid: "1/8"`, `swing` ≈ 0.667 (moves 80 ticks, so the pair is 320:160).
 4. Re-read with `get_events` and confirm the accents landed where intended.
 
 **WAIT for the user to approve the pattern** before filling a whole section.
