@@ -1,6 +1,6 @@
 /tmp
 /out-tsc
-/dist
+/main/dist
 /.npm-cache
 
 /node_modules

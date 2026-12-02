@@ -23,38 +23,39 @@ npm run build
 
 ## Run (stdio MCP server)
 ```bash
-node dist/mcp/index.js
+node main/dist/mcp/index.js
 ```
 
 ## Run (CLI, no MCP layer)
 The same core handlers are also exposed as a plain CLI:
 ```bash
-node dist/cli/index.js create --composition song.json --output song.mid
-node dist/cli/index.js inspect song.mid
-node dist/cli/index.js validate song.mid
+node main/dist/cli/index.js create --composition song.json --output song.mid
+node main/dist/cli/index.js inspect song.mid
+node main/dist/cli/index.js validate song.mid
 ```
 - `create` takes the same composition shape as the `create_midi` tool
 - `--project <dir>` sets the project root (default: current directory)
 - `validate` exits with status 1 when it finds issues
 
 ## Project layout
-- `src/core/` shared MIDI logic (repository, handlers, schemas, utils)
-- `src/mcp/` MCP server entry point and tool registration
-- `src/cli/` command line entry point and commands
-- `Tools/` product tools (WAV renderer); not part of the build
+- `main/src/core/` shared MIDI logic (repository, handlers, schemas, utils)
+- `main/src/mcp/` MCP server entry point and tool registration
+- `main/src/cli/` command line entry point and commands
+- `main/tools/` product tools (WAV renderer); not part of the build
+- `main/tests/` node:test suites
 - `sample/` sample material and its generator (not part of the package)
 
 ## Render to WAV
-`Tools/render-wav.mjs` turns a MIDI file into a stereo 16-bit WAV with a small
+`main/tools/render-wav.mjs` turns a MIDI file into a stereo 16-bit WAV with a small
 built-in synth (pluck, bass, flute, brass, reed, pad, drums). It needs no audio
 library and no external binary:
 ```bash
-node Tools/render-wav.mjs song.mid song.wav
+node main/tools/render-wav.mjs song.mid song.wav
 ```
 MP3 encoding is intentionally not included (it would pull in an LGPL encoder).
 
 ## Quick start
-1. Start the server: `node dist/mcp/index.js`
+1. Start the server: `node main/dist/mcp/index.js`
 2. Use an MCP client to call tools like `open_midi`, `get_tracks`, `insert_notes`, `commit`
 
 ## Tools overview

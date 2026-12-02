@@ -2,18 +2,18 @@
   "name": "midiMCP",
   "version": "1.0.0",
   "description": "",
-  "main": "dist/mcp/index.js",
+  "main": "main/dist/mcp/index.js",
   "bin": {
-    "midi-cli": "dist/cli/index.js"
+    "midi-cli": "main/dist/cli/index.js"
   },
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/mcp/index.js",
-    "cli": "node dist/cli/index.js",
-    "render": "node Tools/render-wav.mjs",
+    "start": "node main/dist/mcp/index.js",
+    "cli": "node main/dist/cli/index.js",
+    "render": "node main/tools/render-wav.mjs",
     "example": "node sample/make-jingle.mjs",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test main/tests"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

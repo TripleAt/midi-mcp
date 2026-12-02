@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Render a .mid file to a stereo 16-bit WAV without any external synth.
-// Usage: node Tools/render-wav.mjs <in.mid> [out.wav]
+// Usage: node main/tools/render-wav.mjs <in.mid> [out.wav]
 // Only @tonejs/midi (MIT) is required; no audio libraries, no ffmpeg.
 
 import { promises as fs } from "node:fs";
@@ -12,7 +12,7 @@ const SR = 44100;
 
 const [inputArg, outputArg] = process.argv.slice(2);
 if (!inputArg) {
-  console.error("Usage: node Tools/render-wav.mjs <in.mid> [out.wav]");
+  console.error("Usage: node main/tools/render-wav.mjs <in.mid> [out.wav]");
   process.exit(1);
 }
 const inputPath = path.resolve(inputArg);

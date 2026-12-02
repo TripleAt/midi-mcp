@@ -9,7 +9,7 @@ import { MidiRepository } from "../dist/core/midi-repo.js";
 
 const { Midi } = midiPkg;
 const root = process.cwd();
-const cli = path.join(root, "dist", "cli", "index.js");
+const cli = path.join(root, "main", "dist", "cli", "index.js");
 
 const run = (args, cwd = root) =>
   spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
