@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import path from "node:path";
 
 // Default voice for every GM program (0-127). Kept as ranges so a family
 // covers its instruments; override a single program in render.config.json
@@ -36,16 +37,25 @@ const DRUM_NOTES = [
 export const DEFAULT_CONFIG = { programs: {}, drums: {} };
 
 export const loadConfig = async (configPath) => {
-  if (!configPath) return DEFAULT_CONFIG;
+  // Fall back to ./render.config.json when no explicit path is given, but only
+  // if it exists; a missing default file is not an error.
+  const target = configPath ?? path.resolve("render.config.json");
+  if (!configPath) {
+    try {
+      await fs.access(target);
+    } catch {
+      return DEFAULT_CONFIG;
+    }
+  }
   try {
-    const text = (await fs.readFile(configPath, "utf8")).replace(/^\uFEFF/, "");
+    const text = (await fs.readFile(target, "utf8")).replace(/^\uFEFF/, "");
     const raw = JSON.parse(text);
     return {
       programs: raw.programs && typeof raw.programs === "object" ? raw.programs : {},
       drums: raw.drums && typeof raw.drums === "object" ? raw.drums : {},
     };
   } catch (error) {
-    throw new Error(`Cannot read render config ${configPath}: ${error.message}`);
+    throw new Error(`Cannot read render config ${target}: ${error.message}`);
   }
 };
 
