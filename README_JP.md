@@ -2,6 +2,15 @@
 
 stdio 上で動作する MCP (Model Context Protocol) サーバーとして MIDI ファイル操作ユーティリティを提供します。
 
+## ドキュメント
+詳細は [`doc/`](doc/README.md) にあります:
+
+- [architecture.md](doc/architecture.md) — 構成、セッション、保存・復元、MIDI エンコード
+- [tools.md](doc/tools.md) — MCP ツール 36 個のリファレンス
+- [cli.md](doc/cli.md) — `midi-cli` の使い方
+- [development.md](doc/development.md) — ビルド、テスト、レビュー運用、フォルダ規約
+- [samples.md](doc/samples.md) — サンプル素材と WAV 書き出し
+
 ## 概要
 - パス指定で MIDI ファイルを開く / 編集 / 保存
 - トラック、イベント、テンポ / 拍子マップの取得
@@ -41,7 +50,8 @@ node main/dist/cli/index.js validate song.mid
 - `main/src/cli/` CLI のエントリとコマンド
 - `main/tools/` 製品に付属する補助ツール（WAV レンダラー、サンプル生成）。ビルド対象外
 - `main/tests/` node:test のテスト
-- `sample/` サンプル素材とその生成スクリプト。パッケージには含めない
+- `sample/` サンプル素材（パッケージには含めない）
+- `doc/` 詳細ドキュメント
 
 ## WAV 書き出し
 `main/tools/render-wav.mjs` は MIDI をステレオ 16bit WAV に変換します（内蔵の簡易シンセ:
