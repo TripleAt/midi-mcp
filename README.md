@@ -4,6 +4,15 @@ jp: https://github.com/TripleAt/midi-mcp/blob/master/README_JP.md
 
 MIDI file utilities exposed as an MCP (Model Context Protocol) server over stdio.
 
+## Documentation
+Detailed docs live in [`doc/`](doc/README.md):
+
+- [architecture.md](doc/architecture.md) — layout, sessions, save/restore, MIDI encoding
+- [tools.md](doc/tools.md) — all 36 MCP tools
+- [cli.md](doc/cli.md) — `midi-cli` usage
+- [development.md](doc/development.md) — build, tests, review workflow, folder rules
+- [samples.md](doc/samples.md) — sample material and WAV rendering
+
 ## What it does
 - Open, edit, and save MIDI files by path
 - Query tracks, events, tempo/time-signature maps
@@ -43,7 +52,8 @@ node main/dist/cli/index.js validate song.mid
 - `main/src/cli/` command line entry point and commands
 - `main/tools/` product tools (WAV renderer, sample generator); not part of the build
 - `main/tests/` node:test suites
-- `sample/` sample material and its generator (not part of the package)
+- `sample/` sample material (not part of the package)
+- `doc/` detailed documentation
 
 ## Render to WAV
 `main/tools/render-wav.mjs` turns a MIDI file into a stereo 16-bit WAV with a small
