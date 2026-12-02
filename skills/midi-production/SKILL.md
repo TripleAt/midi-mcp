@@ -65,10 +65,12 @@ and got `noop`, the session never changed.
 ## 4. Render
 
 ```bash
+node main/tools/check-voicing.mjs chart.json
 node main/tools/check-dissonance.mjs song.mid
 node main/tools/render-wav.mjs song.mid song.wav
 ```
 
+- `check-voicing` verifies that each chord symbol is actually voiced (7th, 9th, slash bass).
 - `check-dissonance` lists sustained semitone clashes and low-register crowding before
   you listen; findings alone do not fail it unless you pass `--strict` (argument or read
   errors exit 2 either way).
@@ -82,6 +84,7 @@ node main/tools/render-wav.mjs song.mid song.wav
 - [ ] track ids confirmed
 - [ ] velocity accents present
 - [ ] `validate` clean
+- [ ] `check-voicing` clean (every chord symbol is voiced)
 - [ ] `check-dissonance` clean or every finding explained
 - [ ] file re-opened and events match
 - [ ] WAV renders without warnings

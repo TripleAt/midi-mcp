@@ -93,6 +93,31 @@ main/tools/check/dissonance.mjs   解析本体（トラック間の重なりを�
 node main/tools/check-dissonance.mjs song.mid
 ```
 
+## コード記号とボイシングの監査
+
+```
+main/tools/check-voicing.mjs   CLI
+main/tools/check/voicing.mjs   記号の解釈と監査
+```
+
+曲で使ったコード進行を JSON にしておき、記号が要求する音（root / 3度 /
+記号が名乗る 7th・9th・6th、スラッシュのベース）が実際のボイシングに入っているかを
+確認します。5度は省略可（シェルボイシングを許容）。
+
+```json
+{ "chords": [
+  { "symbol": "Bm7", "notes": [47, 54, 57, 62] },
+  { "symbol": "A/C#", "notes": [49, 52, 57, 61] }
+]}
+```
+
+```bash
+node main/tools/check-voicing.mjs chart.json
+```
+
+7th を意図的に省いたなら、記号も `Gmaj7` ではなく `G` にします。記号と音が
+食い違うと、次のレビューで問題が見えなくなります。
+
 
 ## MP3 について
 

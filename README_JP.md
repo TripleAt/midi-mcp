@@ -76,6 +76,14 @@ node main/tools/check-dissonance.mjs song.mid
 既定では検出結果のみでは失敗しません（終了コード 0）。`--strict` で 1 件でもあれば
 exit 1、引数エラーや読み込み失敗は exit 2、`--json` で機械可読な出力になります。
 
+`main/tools/check-voicing.mjs` は、コード進行 JSON の各記号が要求する音
+（root / 3度 / 記号が名乗る 7th・9th、スラッシュのベース）が実際のボイシングに
+入っているかを監査します。
+
+```bash
+node main/tools/check-voicing.mjs chart.json
+```
+
 ## クイックスタート
 1. サーバーを起動: `node main/dist/mcp/index.js`
 2. MCP クライアントから `open_midi`, `get_tracks`, `insert_notes`, `commit` などを呼び出す
