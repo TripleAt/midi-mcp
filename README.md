@@ -54,7 +54,7 @@ node main/dist/cli/index.js validate song.mid
 - `main/src/core/` shared MIDI logic (repository, handlers, schemas, utils)
 - `main/src/mcp/` MCP server entry point and tool registration
 - `main/src/cli/` command line entry point and commands
-- `main/tools/` product tools (WAV renderer, sample generator); not part of the build
+- `main/tools/` product tools (WAV renderer with a voice registry, sample generator); not part of the build
 - `main/tests/` node:test suites
 - `sample/` sample material (not part of the package)
 - `doc/` detailed documentation

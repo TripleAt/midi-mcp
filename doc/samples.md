@@ -48,6 +48,33 @@ node main/tools/render-wav.mjs song.mid song.wav
 - 全サンプルが無音になった場合はエラー（終了コード 1）にします
 - 出力は 44.1kHz / 16bit / ステレオ
 
+## 構成と拡張
+
+```
+main/tools/render-wav.mjs   CLI（引数解析だけ）
+main/tools/render/
+  index.mjs                 レンダリング本体
+  voices.mjs                音色の実装
+  map.mjs                   プログラム/ドラム → 音色、設定読み込み
+  mix.mjs                   リバーブとマスター
+  wav.mjs                   WAV 書き出し
+```
+
+GM の 0–127 はファミリー単位で既定の音色が割り当て済みです。楽器を足すために
+本体を編集する必要はありません。個別の上書きはカレントディレクトリ（または
+`--config`）の `render.config.json` で行います。
+
+```json
+{
+  "programs": { "12": "bell", "4": "piano" },
+  "drums": { "39": "snare" }
+}
+```
+
+使える音色名は `voices.mjs` が返すキー（piano, bell, organ, guitar, bass, sub,
+bowed, strings, brass, reed, flute, supersaw, pad, pluck, clav, harp とドラム名）。
+
+
 ## MP3 について
 
 MP3 エンコードはリポジトリに含めていません。`lamejs` などは LGPL のため、
