@@ -21,7 +21,8 @@
 |---|---|
 | I – IV – I – V | D – G – D – A |
 | I – vi – IV – V | D – Bm – G – A |
-| i – VII – VI – VII（ドリアン） | Dm – C – Bb – C |
+| i – VII – VI – VII（エオリアン） | Dm – C – Bb – C |
+| i – VII – IV – i（ドリアン） | Dm – C – G – Dm |
 
 ### ファンク / R&B
 

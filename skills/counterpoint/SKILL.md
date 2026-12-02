@@ -69,8 +69,10 @@ Additional rules:
 ]}
 ```
 
-To test alternatives, copy the session with `save_as`, edit one, and compare with `diff`
-(`added`/`removed` show which events changed).
+To test alternatives, keep two independent sessions: `save_as` a copy, `close_midi` the
+working session, then `open_midi` both files to get two `midiId`s, and compare them with
+`diff` (`added`/`removed` show which events changed). `save_as` alone re-points the same
+session, so it does not give you a second one.
 
 ## 5. Check
 

@@ -41,7 +41,9 @@ straight  x . x . x . x .
 shuffle   x . . x . . x .
 ```
 
-`quantize` の `swing` 0.15 前後で近い形になる。
+`quantize` の `swing` は奇数グリッドを `(gridTicks / 2) * swing` だけ遅らせる。
+1/8 グリッド（240 tick）で 2:1 にするなら、遅らせる量は 80 tick なので
+`swing` は **0.667 前後**。`swing: 0.15` では 18 tick しか動かず、ほぼストレートのまま。
 
 ## ベースのリズム（16 分ファンク）
 
