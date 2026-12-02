@@ -13,6 +13,10 @@ Detailed docs live in [`doc/`](doc/README.md):
 - [development.md](doc/development.md) — build, tests, review workflow, folder rules
 - [samples.md](doc/samples.md) — sample material and WAV rendering
 
+## Skills
+Composition skills live in [`skills/`](skills/README.md): melody, harmony, rhythm,
+counterpoint, form, arrangement, MIDI production, and Celtic/funk style recipes.
+
 ## What it does
 - Open, edit, and save MIDI files by path
 - Query tracks, events, tempo/time-signature maps
@@ -54,6 +58,7 @@ node main/dist/cli/index.js validate song.mid
 - `main/tests/` node:test suites
 - `sample/` sample material (not part of the package)
 - `doc/` detailed documentation
+- `skills/` music-writing skills (one directory per skill, Unity-style `SKILL.md`)
 
 ## Render to WAV
 `main/tools/render-wav.mjs` turns a MIDI file into a stereo 16-bit WAV with a small

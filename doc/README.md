@@ -12,6 +12,8 @@ MIDI ファイルを編集・生成する MCP サーバーと CLI のドキュ�
 | [development.md](development.md) | セットアップ、ビルド、テスト、レビュー運用、フォルダ規約 |
 | [samples.md](samples.md) | サンプル素材と WAV 書き出し |
 
+作曲のためのスキルは [../skills/README.md](../skills/README.md) にあります。
+
 ## 30秒でわかる全体像
 
 ```
