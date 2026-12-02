@@ -183,6 +183,24 @@ test("says when the finding limit cut the scan short", async (t) => {
   assert.match(text.stdout, /limit reached/);
 });
 
+test("the finding limit keeps the earliest clashes", async (t) => {
+  const midiPath = await makeMidi(t, [
+    {
+      name: "Chords",
+      channel: 0,
+      instrument: 0,
+      events: [note(60, 0, 10000), note(70, 480, 480), note(61, 4800, 480)],
+    },
+    { name: "Lead", channel: 1, instrument: 73, events: [note(71, 480, 480), note(62, 4800, 480)] },
+  ]);
+
+  const result = run([midiPath, "--max-findings", "1", "--json"]);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.count, 1);
+  assert.equal(payload.truncated, true);
+  assert.equal(payload.findings[0].start, 480);
+});
+
 test("emits JSON for scripts", async (t) => {
   const midiPath = await makeMidi(t, [
     { name: "Chords", channel: 0, instrument: 0, events: [note(62, 0, 1920)] },

@@ -72,9 +72,9 @@ const ticksToBbt = (midi, ticks) => {
 
 /**
  * Compare every pair of overlapping notes on different (or the same) track.
- * Returns { findings, truncated }, where findings are sorted by time:
+ * Returns { findings, truncated }, where findings are sorted by start tick:
  *   { kind: "clash" | "low", bar, beat, tick, start, overlap, tracks, notes, interval }
- * `truncated` is true when maxFindings stopped the scan early.
+ * `truncated` is true when maxFindings cut the list, keeping the earliest ones.
  */
 export const analyze = (midi, options = {}) => {
   const opts = { ...DEFAULT_OPTIONS, ...options };
@@ -117,11 +117,13 @@ export const analyze = (midi, options = {}) => {
         notes: [a.midi, b.midi],
         interval,
       });
-      if (findings.length >= opts.maxFindings) return { findings, truncated: true };
     }
   }
 
-  return { findings, truncated: false };
+  // Sort before capping so a limit still shows the earliest problems.
+  findings.sort((left, right) => left.start - right.start);
+  const truncated = findings.length > opts.maxFindings;
+  return { findings: findings.slice(0, opts.maxFindings), truncated };
 };
 
 export const formatFindings = (findings) =>

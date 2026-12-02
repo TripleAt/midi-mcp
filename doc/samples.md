@@ -86,7 +86,8 @@ main/tools/check/dissonance.mjs   解析本体（トラック間の重なりを�
 - C4 未満の長 2 度、C3 未満の 3 度を `low`（low interval limit）
 - 打楽器（チャンネル 10）は対象外。既定は報告のみ、`--strict` で exit 1
 - 引数エラーや読み込み失敗は exit 2
-- 検出は `--max-findings`（既定 200）で打ち切られ、その場合は上限到達を表示する
+- 検出は `--max-findings`（既定 200）で打ち切られ、その場合は上限到達を表示する。
+  全件見るには `--max-findings` を大きくして再実行する
 
 ```bash
 node main/tools/check-dissonance.mjs song.mid

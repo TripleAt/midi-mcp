@@ -124,4 +124,5 @@ node main/tools/check-dissonance.mjs song.mid --strict  # 1 件でもあれば e
 
 低音域の短 9 度は、maj7 の 7th と root のように正当な響きになるため対象外。
 `--min-ticks` を上げると経過音を無視できる。検出は `--max-findings`（既定 200）で
-打ち切られ、その場合は出力に上限到達と表示される。
+打ち切られ、打ち切り時は出力に表示される。全件見るには `--max-findings` を
+大きくして再実行する。
