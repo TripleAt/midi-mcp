@@ -8,8 +8,8 @@
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "skipLibCheck": true,
-    "rootDir": "src",
-    "outDir": "dist"
+    "rootDir": "main/src",
+    "outDir": "main/dist"
   },
-  "include": ["src"]
+  "include": ["main/src"]
 }

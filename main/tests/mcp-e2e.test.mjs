@@ -19,7 +19,7 @@ const cleanupTargets = [mainAbsolutePath, copyAbsolutePath];
 const startServer = async () => {
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [path.join(root, "dist", "mcp", "index.js")],
+    args: [path.join(root, "main", "dist", "mcp", "index.js")],
     cwd: root,
     stderr: "pipe",
   });
