@@ -164,7 +164,8 @@ const voicePiano = (freq, start, duration, velocity, pan) => {
     p3 += period(freq * 3.01);
     const bright = Math.exp(-t * 9);
     const body = Math.exp(-t * 2.4);
-    const env = Math.min(1, t / 0.004);
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 1.2);
+    const env = Math.min(1, t / 0.004) * release;
     const s =
       Math.sin(p1) * body +
       0.35 * Math.sin(p2) * (0.4 * body + 0.6 * bright) +
@@ -180,7 +181,8 @@ const voiceGlock = (freq, start, duration, velocity, pan) => {
   for (let i = 0; i < length; i++) {
     const t = i / SR;
     phase += period(freq);
-    const env = Math.min(1, t / 0.002) * Math.exp(-t * 6);
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.6);
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 6) * release;
     const s = Math.sin(phase) + 0.5 * Math.sin(phase * 2.76) + 0.2 * Math.sin(phase * 5.4);
     write(begin + i, s * env * velocity * 0.16, pan);
   }
@@ -206,7 +208,8 @@ const voiceGuitar = (freq, start, duration, velocity, pan) => {
     const bright = current - previous * 0.4;
     previous = current;
     const t = i / SR;
-    const env = Math.min(1, t / 0.002) * Math.exp(-t * 5);
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.35);
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 5) * release;
     write(begin + i, bright * env * velocity * 0.42, pan);
   }
 };
@@ -228,7 +231,8 @@ const voiceSupersaw = (freq, start, duration, velocity, pan) => {
     }
     s /= phases.length;
     low += (1 - lowA) * (s - low);
-    const env = Math.min(1, t / 0.03) * (0.75 + 0.25 * Math.exp(-t * 1.2));
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.25);
+    const env = Math.min(1, t / 0.03) * (0.75 + 0.25 * Math.exp(-t * 1.2)) * release;
     write(begin + i, low * env * velocity * 0.16, pan);
   }
 };
@@ -246,7 +250,8 @@ const voiceStrings = (freq, start, duration, velocity, pan) => {
       phases[v] += period(freq * detune[v] * vib);
       for (let h = 1; h <= 6; h++) s += Math.sin(phases[v] * h) / h;
     }
-    const env = Math.min(1, t / 0.12) * Math.exp(-t * 0.25);
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.35);
+    const env = Math.min(1, t / 0.12) * Math.exp(-t * 0.25) * release;
     write(begin + i, (s / 3) * env * velocity * 0.12, pan);
   }
 };
@@ -258,7 +263,8 @@ const voiceSub = (freq, start, duration, velocity, pan) => {
   for (let i = 0; i < length; i++) {
     const t = i / SR;
     phase += period(freq * (1 + 0.05 * Math.exp(-t * 30)));
-    const env = Math.min(1, t / 0.005) * Math.exp(-t * 1.6);
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.3);
+    const env = Math.min(1, t / 0.005) * Math.exp(-t * 1.6) * release;
     const s = Math.sin(phase) + 0.15 * Math.sin(2 * phase);
     write(begin + i, s * env * velocity * 0.5, pan);
   }
