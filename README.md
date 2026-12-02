@@ -54,7 +54,7 @@ node main/dist/cli/index.js validate song.mid
 - `main/src/core/` shared MIDI logic (repository, handlers, schemas, utils)
 - `main/src/mcp/` MCP server entry point and tool registration
 - `main/src/cli/` command line entry point and commands
-- `main/tools/` product tools (WAV renderer with a voice registry, sample generator); not part of the build
+- `main/tools/` product tools (WAV renderer with a voice registry, dissonance checker, sample generator); not part of the build
 - `main/tests/` node:test suites
 - `sample/` sample material (not part of the package)
 - `doc/` detailed documentation
@@ -68,6 +68,15 @@ library and no external binary:
 node main/tools/render-wav.mjs song.mid song.wav
 ```
 MP3 encoding is intentionally not included (it would pull in an LGPL encoder).
+
+## Check for dissonance
+`main/tools/check-dissonance.mjs` lists sustained semitone clashes between tracks and
+crowded intervals in the low register, before you render (minor 9ths with the lower note
+below C3 are skipped, so a maj7's 7th under its root is not reported):
+```bash
+node main/tools/check-dissonance.mjs song.mid
+```
+It reports by default and exits 1 with `--strict`; `--json` is available for scripts.
 
 ## Quick start
 1. Start the server: `node main/dist/mcp/index.js`

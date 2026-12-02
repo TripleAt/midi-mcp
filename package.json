@@ -12,6 +12,7 @@
     "start": "node main/dist/mcp/index.js",
     "cli": "node main/dist/cli/index.js",
     "render": "node main/tools/render-wav.mjs",
+    "dissonance": "node main/tools/check-dissonance.mjs",
     "example": "node main/tools/make-jingle.mjs",
     "test": "npm run build && node --test"
   },

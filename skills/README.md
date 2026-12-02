@@ -33,6 +33,9 @@ skills/
 5. [arrangement-and-instrumentation](arrangement-and-instrumentation/SKILL.md) で編成を整える
 6. [midi-production](midi-production/SKILL.md) の手順で保存・検証・書き出し
 
+不協和は耳だけで判断せず、`node main/tools/check-dissonance.mjs song.mid` で
+半音の衝突と低音域の密集を先に洗い出します（[harmony-and-voicing/references/avoid-notes.md](harmony-and-voicing/references/avoid-notes.md)）。
+
 ジャンルが決まっている場合は `style-celtic` / `style-funk` を先に読んで、
 テンポ・拍子・音色の初期値を決めると迷いません。
 

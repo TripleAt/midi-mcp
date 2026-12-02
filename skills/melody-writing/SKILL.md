@@ -8,6 +8,7 @@ description: Builds a melody from a short motif, shapes phrases with contour and
 - One motif per section. Do not introduce a second idea until the first is developed.
 - The climax appears once, in the last third of the phrase.
 - After any leap of a 6th or more, move back by step in the opposite direction.
+- A note in the key can still clash with the chord: check the sounding interval, not just the scale.
 - Write to MIDI ticks, not to a piano roll: 16th = 120, 8th = 240, quarter = 480 at `ppq` 480.
 - Verify with `validate` and re-read the file with `open_midi` before claiming it is done.
 
@@ -91,6 +92,9 @@ Land on a chord tone and let the harmony finish the sentence:
 - [ ] climax appears once, in the last third
 - [ ] leaps are answered by steps
 - [ ] phrase ends on a cadence
+- [ ] notes held for an eighth or more are chord tones or approved tensions against the
+      chord of that bar, not merely in the key
+- [ ] `node main/tools/check-dissonance.mjs <in.mid>` reports no unexplained clash
 - [ ] `validate` reports no issues
 
 ## Final report

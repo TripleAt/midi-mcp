@@ -21,6 +21,7 @@ npm test
 | `npm start` | MCP サーバーを stdio で起動（`main/dist/mcp/index.js`） |
 | `npm run cli` | CLI を実行（`main/dist/cli/index.js`） |
 | `npm run render` | MIDI → WAV（`main/tools/render-wav.mjs`） |
+| `npm run dissonance` | 半音衝突・低音域の密集を一覧（`main/tools/check-dissonance.mjs`） |
 | `npm run example` | サンプルジングル生成（`main/tools/make-jingle.mjs`） |
 | `npm test` | ビルドして `node --test`（`main/tests/*.test.mjs` を自動探索） |
 
@@ -48,6 +49,7 @@ doc/      ドキュメント
 | `mcp-e2e.test.mjs` | ビルド済み MCP サーバーを stdio で起動して一連の操作 |
 | `cli.test.mjs` | CLI の create / inspect / validate と MCP との一致 |
 | `render-wav.test.mjs` | WAV 出力のヘッダ・長さ・音量 |
+| `dissonance-check.test.mjs` | 半音衝突・低音域の密集の検出 |
 | `review-findings.test.mjs` | レビューで見つかった不具合の回帰テスト |
 | `codex-findings.test.mjs` | Codex レビュー指摘の回帰テスト |
 

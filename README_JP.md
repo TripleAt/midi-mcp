@@ -52,7 +52,7 @@ node main/dist/cli/index.js validate song.mid
 - `main/src/core/` 共通の MIDI ロジック（リポジトリ、ハンドラ、スキーマ、ユーティリティ）
 - `main/src/mcp/` MCP サーバーのエントリとツール登録
 - `main/src/cli/` CLI のエントリとコマンド
-- `main/tools/` 製品に付属する補助ツール（WAV レンダラー、サンプル生成）。ビルド対象外
+- `main/tools/` 製品に付属する補助ツール（WAV レンダラー、不協和チェック、サンプル生成）。ビルド対象外
 - `main/tests/` node:test のテスト
 - `sample/` サンプル素材（パッケージには含めない）
 - `doc/` 詳細ドキュメント
@@ -66,6 +66,15 @@ node main/dist/cli/index.js validate song.mid
 node main/tools/render-wav.mjs song.mid song.wav
 ```
 MP3 変換は意図的に含めていません（LGPL のエンコーダを依存に加えないため）。
+
+## 不協和チェック
+`main/tools/check-dissonance.mjs` は、トラック間で 8 分以上重なる半音・短 9 度と、
+低音域の密集を書き出し前に列挙します（下の音が C3 未満の短 9 度は対象外）:
+```bash
+node main/tools/check-dissonance.mjs song.mid
+```
+既定では検出結果のみでは失敗しません（終了コード 0）。`--strict` で 1 件でもあれば
+exit 1、引数エラーや読み込み失敗は exit 2、`--json` で機械可読な出力になります。
 
 ## クイックスタート
 1. サーバーを起動: `node main/dist/mcp/index.js`

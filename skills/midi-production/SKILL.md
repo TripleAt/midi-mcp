@@ -65,9 +65,13 @@ and got `noop`, the session never changed.
 ## 4. Render
 
 ```bash
+node main/tools/check-dissonance.mjs song.mid
 node main/tools/render-wav.mjs song.mid song.wav
 ```
 
+- `check-dissonance` lists sustained semitone clashes and low-register crowding before
+  you listen; findings alone do not fail it unless you pass `--strict` (argument or read
+  errors exit 2 either way).
 - 44.1 kHz / 16-bit / stereo.
 - Unsupported percussion prints a warning; an all-silent render exits 1.
 - MP3 is not included (LGPL encoder).
@@ -78,6 +82,7 @@ node main/tools/render-wav.mjs song.mid song.wav
 - [ ] track ids confirmed
 - [ ] velocity accents present
 - [ ] `validate` clean
+- [ ] `check-dissonance` clean or every finding explained
 - [ ] file re-opened and events match
 - [ ] WAV renders without warnings
 
