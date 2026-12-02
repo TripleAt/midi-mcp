@@ -163,9 +163,14 @@ export const createVoices = ({ SR, frames, write }) => {
       const t = i / SR;
       phase += period(freq);
       const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.6);
-      const env = Math.min(1, t / 0.002) * Math.exp(-t * 6) * release;
-      const s = Math.sin(phase) + 0.5 * Math.sin(phase * 2.76) + 0.2 * Math.sin(phase * 5.4);
-      write(begin + i, s * env * velocity * 0.16, pan);
+      const attack = Math.min(1, t / 0.002);
+      // Glockenspiel bars have inharmonic partials. Keep them as the strike
+      // colour but let them die quickly, otherwise they hold a pitch between
+      // chord tones for the whole note and read as a wrong note.
+      const body = Math.sin(phase) * Math.exp(-t * 4.5);
+      const strike = 0.28 * Math.sin(phase * 2.76) * Math.exp(-t * 16);
+      const shimmer = 0.1 * Math.sin(phase * 5.4) * Math.exp(-t * 26);
+      write(begin + i, (body + strike + shimmer) * attack * release * velocity * 0.18, pan);
     }
   };
 
