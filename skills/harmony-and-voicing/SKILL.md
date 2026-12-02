@@ -14,6 +14,7 @@ description: Chooses a chord progression from functional harmony, voices it in f
 ## Full topic map
 
 - [references/progressions.md](references/progressions.md) — progression bank by function and style
+- [references/avoid-notes.md](references/avoid-notes.md) — avoid notes per chord and scale, and when they are allowed
 - [../melody-writing/SKILL.md](../melody-writing/SKILL.md) — the line on top
 - [../arrangement-and-instrumentation/SKILL.md](../arrangement-and-instrumentation/SKILL.md) — which instrument plays which voice
 - [../../doc/tools.md](../../doc/tools.md) — `insert_events`, `set_timeline`
@@ -76,6 +77,11 @@ Report the voicing as note numbers per bar before inserting.
 
 Place tensions above the 7th, never below the 3rd.
 
+An **avoid note** is a tension that clashes by a semitone with a chord tone and does not
+resolve naturally (e.g. the 11th over a maj7). Use it only as a passing or appoggiatura
+figure, never as a held note or in the bass. The full table is in
+[references/avoid-notes.md](references/avoid-notes.md).
+
 ## 5. Write it with midi-mcp
 
 - One track for the chord bed, one for the bass.
@@ -99,6 +105,7 @@ Set tempo and meter with `set_timeline`; it upserts, so other tempo entries stay
 - [ ] cadence is explicit
 - [ ] common tones held, no parallel 5/8
 - [ ] tensions match the chord quality
+- [ ] avoid notes only appear as passing or appoggiatura figures
 - [ ] bass and chords do not collide in the low register
 
 ## Final report
