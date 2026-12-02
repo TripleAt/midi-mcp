@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Reports sustained semitone clashes and low-register crowding in a MIDI file.
-// Exits with 1 when it finds something, so it can gate a render.
+// Findings are advisory; --strict turns them into a non-zero exit for a gate.
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import midiPkg from "@tonejs/midi";

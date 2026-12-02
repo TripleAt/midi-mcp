@@ -96,7 +96,8 @@ export const analyze = (midi, options = {}) => {
       if (interval === 0 || interval === 12) continue;
 
       // A minor 9th in the low register is usually a 7th chord's colour (the
-      // 7th under the root), so only flag it when both voices are above C3.
+      // 7th under the root), so only flag it when both voices are above the
+      // low-third boundary (C3 by default).
       const lowest = Math.min(a.midi, b.midi);
       const clash =
         interval === 1 || (interval === 13 && lowest >= opts.lowThirdLimit);
