@@ -74,6 +74,21 @@ GM の 0–127 はファミリー単位で既定の音色が割り当て済み�
 使える音色名は `voices.mjs` が返すキー（piano, bell, organ, guitar, bass, sub,
 bowed, strings, brass, reed, flute, supersaw, pad, pluck, clav, harp とドラム名）。
 
+## 不協和チェック
+
+```
+main/tools/check-dissonance.mjs   CLI
+main/tools/check/dissonance.mjs   解析本体（トラック間の重なりを見る）
+```
+
+- トラック間（同じトラック内も可）で 8 分以上重なる半音・短 9 度を `clash`
+- C4 以下の長 2 度、C3 以下の 3 度を `low`（low interval limit）
+- 打楽器（チャンネル 10）は対象外。既定は報告のみ、`--strict` で exit 1
+
+```bash
+node main/tools/check-dissonance.mjs song.mid
+```
+
 
 ## MP3 について
 

@@ -82,6 +82,11 @@ resolve naturally (e.g. the 11th over a maj7). Use it only as a passing or appog
 figure, never as a held note or in the bass. The full table is in
 [references/avoid-notes.md](references/avoid-notes.md).
 
+The table only covers tensions inside the chord's own scale. Check the **sounding
+interval** as well: any note a semitone from a chord tone is a clash whether or not it is
+in the key (the 6th over a m7, the 4th over a maj7, the 4th held over a dominant 7th).
+Check every track that sounds at that moment, not only the chord bed.
+
 ## 5. Write it with midi-mcp
 
 - One track for the chord bed, one for the bass.
@@ -106,6 +111,10 @@ Set tempo and meter with `set_timeline`; it upserts, so other tempo entries stay
 - [ ] common tones held, no parallel 5/8
 - [ ] tensions match the chord quality
 - [ ] avoid notes only appear as passing or appoggiatura figures
+- [ ] every note held for an eighth or more is a chord tone or an approved tension
+      against the chord sounding at that moment, in **every** track (not only the bed)
+- [ ] no seconds below C4 and no thirds below C3 between adjacent voices
+- [ ] `node main/tools/check-dissonance.mjs song.mid` reports nothing you cannot explain
 - [ ] bass and chords do not collide in the low register
 
 ## Final report
