@@ -150,6 +150,138 @@ const voiceTambourine = (start, velocity, pan) => {
   }
 };
 
+// --- modern voices ---------------------------------------------------------
+const voicePiano = (freq, start, duration, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil((duration + 1.2) * SR);
+  let p1 = 0;
+  let p2 = 0;
+  let p3 = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    p1 += period(freq);
+    p2 += period(freq * 2.002);
+    p3 += period(freq * 3.01);
+    const bright = Math.exp(-t * 9);
+    const body = Math.exp(-t * 2.4);
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 1.2);
+    const env = Math.min(1, t / 0.004) * release;
+    const s =
+      Math.sin(p1) * body +
+      0.35 * Math.sin(p2) * (0.4 * body + 0.6 * bright) +
+      0.12 * Math.sin(p3) * bright;
+    write(begin + i, s * env * velocity * 0.3, pan);
+  }
+};
+
+const voiceGlock = (freq, start, duration, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil((duration + 0.6) * SR);
+  let phase = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    phase += period(freq);
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.6);
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 6) * release;
+    const s = Math.sin(phase) + 0.5 * Math.sin(phase * 2.76) + 0.2 * Math.sin(phase * 5.4);
+    write(begin + i, s * env * velocity * 0.16, pan);
+  }
+};
+
+const voiceGuitar = (freq, start, duration, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const size = Math.max(2, Math.round(SR / freq));
+  const line = new Float32Array(size);
+  let smoothed = 0;
+  for (let i = 0; i < size; i++) {
+    smoothed = 0.1 * smoothed + 0.9 * (Math.random() * 2 - 1);
+    line[i] = smoothed;
+  }
+  const length = Math.min(Math.ceil((duration + 0.35) * SR), frames);
+  let index = 0;
+  let previous = 0;
+  for (let i = 0; i < length; i++) {
+    const current = line[index];
+    const next = line[(index + 1) % size];
+    line[index] = (current * 0.88 + next * 0.12) * 0.988;
+    index = (index + 1) % size;
+    const bright = current - previous * 0.4;
+    previous = current;
+    const t = i / SR;
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.35);
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 5) * release;
+    write(begin + i, bright * env * velocity * 0.42, pan);
+  }
+};
+
+const voiceSupersaw = (freq, start, duration, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil((duration + 0.25) * SR);
+  const detune = [0.994, 0.998, 1, 1.002, 1.006];
+  const phases = detune.map(() => 0);
+  let low = 0;
+  const lowA = Math.exp((-2 * Math.PI * 4200) / SR);
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    const vib = 1 + 0.0018 * Math.sin(2 * Math.PI * 5.3 * t);
+    let s = 0;
+    for (let v = 0; v < phases.length; v++) {
+      phases[v] += period(freq * detune[v] * vib);
+      for (let h = 1; h <= 7; h++) s += Math.sin(phases[v] * h) / h;
+    }
+    s /= phases.length;
+    low += (1 - lowA) * (s - low);
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.25);
+    const env = Math.min(1, t / 0.03) * (0.75 + 0.25 * Math.exp(-t * 1.2)) * release;
+    write(begin + i, low * env * velocity * 0.16, pan);
+  }
+};
+
+const voiceStrings = (freq, start, duration, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil((duration + 0.35) * SR);
+  const detune = [0.996, 1, 1.004];
+  const phases = detune.map(() => 0);
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    const vib = 1 + 0.003 * Math.sin(2 * Math.PI * 5 * t) * Math.min(1, t / 0.25);
+    let s = 0;
+    for (let v = 0; v < phases.length; v++) {
+      phases[v] += period(freq * detune[v] * vib);
+      for (let h = 1; h <= 6; h++) s += Math.sin(phases[v] * h) / h;
+    }
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.35);
+    const env = Math.min(1, t / 0.12) * Math.exp(-t * 0.25) * release;
+    write(begin + i, (s / 3) * env * velocity * 0.12, pan);
+  }
+};
+
+const voiceSub = (freq, start, duration, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil((duration + 0.3) * SR);
+  let phase = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    phase += period(freq * (1 + 0.05 * Math.exp(-t * 30)));
+    const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.3);
+    const env = Math.min(1, t / 0.005) * Math.exp(-t * 1.6) * release;
+    const s = Math.sin(phase) + 0.15 * Math.sin(2 * phase);
+    write(begin + i, s * env * velocity * 0.5, pan);
+  }
+};
+
+const voiceTom = (freq, start, velocity, pan) => {
+  const begin = Math.floor(start * SR);
+  const length = Math.ceil(0.35 * SR);
+  let phase = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / SR;
+    phase += period(freq * (1 + 0.25 * Math.exp(-t * 25)));
+    const release = Math.max(0, Math.min(1, (0.35 - t) / 0.05));
+    write(begin + i, Math.sin(phase) * Math.exp(-t * 9) * velocity * 0.35 * release, pan);
+  }
+};
+
 // --- pitched voices --------------------------------------------------------
 const voiceBass = (freq, start, duration, velocity, pan) => {
   const begin = Math.floor(start * SR);
@@ -318,6 +450,10 @@ for (const track of midi.tracks) {
       else if ([42, 44].includes(note.midi)) voiceHat(start, velocity, 0.56, false);
       else if (note.midi === 46) voiceHat(start, velocity, 0.56, true);
       else if ([49, 51, 52, 55, 57].includes(note.midi)) voiceCrash(start, velocity, pan);
+      else if ([41, 43, 45, 47].includes(note.midi)) {
+        const tomFreq = { 41: 90, 43: 110, 45: 130, 47: 150 }[note.midi] || 110;
+        voiceTom(tomFreq, start, velocity, pan);
+      }
       else if ([70, 82, 73].includes(note.midi)) voiceShaker(start, velocity, pan);
       else if ([75, 76, 77].includes(note.midi)) voiceBlip(1200, start, velocity, pan);
       else if (note.midi === 54) voiceTambourine(start, velocity, pan);
@@ -325,7 +461,15 @@ for (const track of midi.tracks) {
       continue;
     }
 
-    if (program === 7) {
+    if (program <= 5) {
+      voicePiano(freq, start, duration, velocity, pan);
+    } else if (program >= 8 && program <= 15) {
+      voiceGlock(freq, start, duration, velocity, pan);
+    } else if (program >= 24 && program <= 31) {
+      voiceGuitar(freq, start, duration, velocity, pan);
+    } else if (program === 39) {
+      voiceSub(freq, start, duration, velocity, pan);
+    } else if (program === 7) {
       voicePluck(freq, start, duration, velocity, pan, {
         brightness: 0.85, loop: 0.86, damping: 0.984, decay: 0.35, decayRate: 7, gain: 0.5,
       });
@@ -337,6 +481,8 @@ for (const track of midi.tracks) {
       voiceBass(freq, start, duration, velocity, pan);
     } else if (program >= 40 && program <= 43) {
       voiceBowed(freq, start, duration, velocity, pan);
+    } else if (program >= 48 && program <= 51) {
+      voiceStrings(freq, start, duration, velocity, pan);
     } else if (program === 61 || (program >= 56 && program <= 63)) {
       voiceBrass(freq, start, duration, velocity, pan);
     } else if (program >= 64 && program <= 71) {
@@ -344,7 +490,7 @@ for (const track of midi.tracks) {
     } else if (program >= 72 && program <= 79) {
       voiceFlute(freq, start, duration, velocity, pan);
     } else if (program >= 80 && program <= 87) {
-      voiceSaw(freq, start, duration, velocity, pan);
+      voiceSupersaw(freq, start, duration, velocity, pan);
     } else if (program >= 88 && program <= 95) {
       voicePad(freq, start, duration, velocity, pan);
     } else {
