@@ -11,6 +11,10 @@ stdio 上で動作する MCP (Model Context Protocol) サーバーとして MIDI
 - [development.md](doc/development.md) — ビルド、テスト、レビュー運用、フォルダ規約
 - [samples.md](doc/samples.md) — サンプル素材と WAV 書き出し
 
+## スキル
+作曲スキルは [`skills/`](skills/README.md) にあります（旋律、和声、リズム、対位法、
+構成、編成、MIDI 制作、ケルト／ファンクのスタイル別）。
+
 ## 概要
 - パス指定で MIDI ファイルを開く / 編集 / 保存
 - トラック、イベント、テンポ / 拍子マップの取得
@@ -52,6 +56,7 @@ node main/dist/cli/index.js validate song.mid
 - `main/tests/` node:test のテスト
 - `sample/` サンプル素材（パッケージには含めない）
 - `doc/` 詳細ドキュメント
+- `skills/` 作曲スキル（1 スキル = 1 ディレクトリ、Unity 形式の `SKILL.md`）
 
 ## WAV 書き出し
 `main/tools/render-wav.mjs` は MIDI をステレオ 16bit WAV に変換します（内蔵の簡易シンセ:
