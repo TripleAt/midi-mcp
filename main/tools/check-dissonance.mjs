@@ -9,7 +9,7 @@ import { analyze, formatFindings } from "./check/dissonance.mjs";
 const { Midi } = midiPkg;
 
 const USAGE =
-  "Usage: node main/tools/check-dissonance.mjs <in.mid> [--min-ticks 240] [--low-limit 60] [--low-third-limit 48] [--strict] [--json]";
+  "Usage: node main/tools/check-dissonance.mjs <in.mid> [--min-ticks <ticks>] [--low-limit 60] [--low-third-limit 48] [--strict] [--json]";
 
 const fail = (message) => {
   console.error(`Error: ${message}`);

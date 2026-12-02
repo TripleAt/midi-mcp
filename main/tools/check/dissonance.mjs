@@ -7,8 +7,8 @@ export const pitchName = (midi) =>
   `${SHARP_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 
 export const DEFAULT_OPTIONS = {
-  // A clash shorter than an eighth note is a passing tone, not a clash.
-  minOverlapTicks: 240,
+  // null = an eighth note at the file's own PPQ.
+  minOverlapTicks: null,
   // Seconds below C4 and thirds below C3 are muddy in close position.
   lowLimit: 60,
   lowThirdLimit: 48,
@@ -34,18 +34,43 @@ const collectNotes = (midi, ignoreTracks) => {
   return notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
 };
 
-const barGrid = (midi) => {
+// Bar/beat across time-signature changes. Mirrors ticksToBbt in
+// main/src/core/midi-utils.ts so tool output matches the CLI and MCP tools.
+const ticksToBbt = (midi, ticks) => {
   const ppq = midi.header.ppq;
-  const signature = midi.header.timeSignatures?.[0]?.timeSignature;
-  const [numerator, denominator] = Array.isArray(signature) ? signature : [4, 4];
-  const beatTicks = ppq * (4 / denominator);
-  return { beatTicks, barTicks: beatTicks * numerator };
-};
+  const timeSigs =
+    midi.header.timeSignatures.length > 0
+      ? [...midi.header.timeSignatures].sort((a, b) => a.ticks - b.ticks)
+      : [{ ticks: 0, timeSignature: [4, 4] }];
 
-const position = (ticks, grid) => ({
-  bar: Math.floor(ticks / grid.barTicks) + 1,
-  beat: Math.floor((ticks % grid.barTicks) / grid.beatTicks) + 1,
-});
+  let currentTicks = 0;
+  let bar = 1;
+
+  const toBeat = (offset, ticksPerBeat) => ({
+    beat: Math.floor(offset / ticksPerBeat) + 1,
+    tick: Math.floor(offset % ticksPerBeat),
+  });
+
+  for (let i = 0; i < timeSigs.length; i++) {
+    const [numerator, denominator] = timeSigs[i].timeSignature;
+    const ticksPerBeat = Math.round((ppq * 4) / denominator);
+    const ticksPerBar = ticksPerBeat * numerator;
+    const nextTicks = i + 1 < timeSigs.length ? timeSigs[i + 1].ticks : Infinity;
+
+    while (currentTicks + ticksPerBar <= nextTicks) {
+      if (ticks < currentTicks + ticksPerBar) {
+        return { bar, ...toBeat(ticks - currentTicks, ticksPerBeat) };
+      }
+      currentTicks += ticksPerBar;
+      bar += 1;
+    }
+    if (ticks < nextTicks) {
+      return { bar, ...toBeat(ticks - currentTicks, ticksPerBeat) };
+    }
+  }
+
+  return { bar, beat: 1, tick: 0 };
+};
 
 /**
  * Compare every pair of overlapping notes on different (or the same) track.
@@ -55,7 +80,7 @@ const position = (ticks, grid) => ({
 export const analyze = (midi, options = {}) => {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const notes = collectNotes(midi, opts.ignoreTracks ?? []);
-  const grid = barGrid(midi);
+  const minOverlap = opts.minOverlapTicks ?? Math.round(midi.header.ppq / 2);
   const findings = [];
 
   for (let i = 0; i < notes.length; i++) {
@@ -66,7 +91,7 @@ export const analyze = (midi, options = {}) => {
       // every later note.
       if (b.start >= a.end) break;
       const overlap = Math.min(a.end, b.end) - Math.max(a.start, b.start);
-      if (overlap < opts.minOverlapTicks) continue;
+      if (overlap < minOverlap) continue;
 
       const interval = Math.abs(a.midi - b.midi);
       if (interval === 0 || interval === 12) continue;
@@ -85,8 +110,9 @@ export const analyze = (midi, options = {}) => {
       const start = Math.max(a.start, b.start);
       findings.push({
         kind: clash ? "clash" : "low",
-        ...position(start, grid),
-        ticks: overlap,
+        ...ticksToBbt(midi, start),
+        start,
+        overlap,
         tracks: [a.track, b.track],
         notes: [a.midi, b.midi],
         interval,
@@ -104,5 +130,5 @@ export const formatFindings = (findings) =>
       (note, index) => `${finding.tracks[index]} ${pitchName(note)}`
     );
     const label = finding.kind === "clash" ? "clash" : "low";
-    return `bar ${finding.bar} beat ${finding.beat}  ${label}  ${left} + ${right}  (${finding.ticks} ticks)`;
+    return `bar ${finding.bar} beat ${finding.beat}  ${label}  ${left} + ${right}  (${finding.overlap} ticks)`;
   });

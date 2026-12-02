@@ -9,7 +9,7 @@ import { MidiRepository } from "../dist/core/midi-repo.js";
 const root = process.cwd();
 const checker = path.join(root, "main", "tools", "check-dissonance.mjs");
 
-const makeMidi = async (t, tracks) => {
+const makeMidi = async (t, tracks, header = {}) => {
   const dir = path.resolve(root, "tmp", `dissonance-${process.pid}-${Date.now()}-${Math.random()}`);
   await fs.mkdir(dir, { recursive: true });
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
@@ -20,8 +20,9 @@ const makeMidi = async (t, tracks) => {
     projectId: "default",
     outputPath: midiPath,
     composition: {
-      ppq: 480,
+      ppq: header.ppq ?? 480,
       tempos: [{ ticks: 0, bpm: 120 }],
+      timeSignatures: header.timeSignatures,
       tracks,
     },
   });
@@ -115,6 +116,51 @@ test("flags a minor 9th between upper voices but not a 7th chord colour", async 
   ]);
   const bassRun = run([bass, "--strict"]);
   assert.equal(bassRun.status, 0, bassRun.stdout);
+});
+
+test("the default threshold is an eighth note at the file's PPQ", async (t) => {
+  const sixth = await makeMidi(
+    t,
+    [
+      { name: "Chords", channel: 0, instrument: 0, events: [note(62, 0, 1920)] },
+      { name: "Lead", channel: 1, instrument: 73, events: [note(63, 0, 240)] },
+    ],
+    { ppq: 960 }
+  );
+  assert.equal(run([sixth, "--strict"]).status, 0);
+
+  const eighth = await makeMidi(
+    t,
+    [
+      { name: "Chords", channel: 0, instrument: 0, events: [note(62, 0, 1920)] },
+      { name: "Lead", channel: 1, instrument: 73, events: [note(63, 0, 480)] },
+    ],
+    { ppq: 960 }
+  );
+  assert.equal(run([eighth, "--strict"]).status, 1);
+});
+
+test("locates findings after a time-signature change", async (t) => {
+  const midiPath = await makeMidi(
+    t,
+    [
+      { name: "Chords", channel: 0, instrument: 0, events: [note(62, 3360, 480)] },
+      { name: "Lead", channel: 1, instrument: 73, events: [note(63, 3360, 480)] },
+    ],
+    {
+      timeSignatures: [
+        { ticks: 0, numerator: 4, denominator: 4 },
+        { ticks: 1920, numerator: 3, denominator: 4 },
+      ],
+    }
+  );
+
+  const result = run([midiPath, "--json", "--strict"]);
+  assert.equal(result.status, 1, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.findings[0].bar, 3);
+  assert.equal(payload.findings[0].beat, 1);
+  assert.equal(payload.findings[0].start, 3360);
 });
 
 test("emits JSON for scripts", async (t) => {
