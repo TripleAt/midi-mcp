@@ -13,7 +13,7 @@
     "cli": "node main/dist/cli/index.js",
     "render": "node main/tools/render-wav.mjs",
     "example": "node sample/make-jingle.mjs",
-    "test": "npm run build && node --test main/tests"
+    "test": "npm run build && node --test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
