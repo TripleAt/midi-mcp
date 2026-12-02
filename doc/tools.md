@@ -1,7 +1,7 @@
 # MCP ツールリファレンス
 
 `main/src/mcp/tools.ts` に登録されている 36 個のツールです。
-特に断りがない限り、`midiId` は `open_midi` / `create_midi` が返すセッション ID です。
+`midiId` は `open_midi` が返すセッション ID です（`create_midi` はセッションを作りません）。
 
 ## 共通の引数
 
@@ -85,10 +85,10 @@
 
 | ツール | 説明 |
 |---|---|
-| `validate` | 負の tick、範囲外の値、同音の重なりなどを検査 `-> issues[]` |
+| `validate` | 負の tick、範囲外の値などを検査 `-> issues[]`。同音の重なりは検査しない（保存時に自動で整理される） |
 | `diff` | 2 つのセッションをイベント内容で比較 `-> {tracksA, tracksB, notesA, notesB, eventsA, eventsB, added, removed, identical}` |
 | `export_report` | 検証結果を `reports/` に出力 `({format: "json"\|"txt"})` |
-| `create_midi` | コンポジションから MIDI を生成 `({projectId?, composition?, composition_file?, outputPath}) -> {filePath}` |
+| `create_midi` | コンポジションから MIDI を生成 `({projectId?, composition?, composition_file?, outputPath}) -> {filePath}`。**ファイルを書くだけでセッションは作らない**。続けて編集するには `open_midi` で開く |
 
 `diff` は件数ではなくイベントの内容（音高・tick・長さ・ベロシティ・CC 値・
 ピッチベンド）を比較するため、同数でも変更を検出できる。
