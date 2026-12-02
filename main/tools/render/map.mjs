@@ -59,23 +59,35 @@ export const loadConfig = async (configPath) => {
   }
 };
 
+// Programs whose default voice is more specific than their family range.
+const SPECIAL_PROGRAMS = { 7: "clav", 46: "harp" };
+
 export const voiceForProgram = (program, config = DEFAULT_CONFIG) => {
   const override = config.programs[String(program)];
   if (typeof override === "string") return override;
   if (override && typeof override === "object" && typeof override.voice === "string") {
     return override.voice;
   }
+  const special = SPECIAL_PROGRAMS[program];
+  if (special) return special;
   const family = PROGRAM_FAMILIES.find((entry) => program >= entry.from && program <= entry.to);
   return family ? family.voice : "pluck";
 };
 
 export const drumForNote = (note, config = DEFAULT_CONFIG) => {
+  const base = DRUM_NOTES.find((entry) => entry.notes.includes(note)) ?? null;
   const override = config.drums[String(note)];
-  if (typeof override === "string") return { voice: override };
-  if (override && typeof override === "object" && typeof override.voice === "string") {
-    return override;
+  if (override == null) return base;
+  if (typeof override === "string") {
+    // Re-specifying the default name (e.g. "hat" for note 46) keeps the
+    // default options such as open/closed.
+    if (base && base.voice === override) return { ...base };
+    return { voice: override };
   }
-  return DRUM_NOTES.find((entry) => entry.notes.includes(note)) ?? null;
+  if (override && typeof override === "object" && typeof override.voice === "string") {
+    return { ...(base ?? {}), ...override };
+  }
+  return base;
 };
 
 export const tomFrequency = (note) => ({ 41: 90, 43: 110, 45: 130, 47: 150 })[note] ?? 110;
