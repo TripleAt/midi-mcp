@@ -19,7 +19,13 @@ test("parses roots, qualities and slash basses", () => {
   assert.equal(slash.bassPc, 1);
 
   assert.equal(parseChord("H7"), null);
-  assert.equal(parseChord("Bm11"), null);
+  assert.equal(parseChord("Bm13"), null);
+  assert.equal(parseChord("C/"), null);
+  assert.equal(parseChord("Cconstructor"), null);
+
+  const altered = parseChord("E7#9");
+  assert.equal(altered.rootPc, 4);
+  assert.deepEqual(altered.quality.required, [0, 4, 10, 3]);
 });
 
 test("a 7th chord with only a triad is a finding", () => {
@@ -46,6 +52,11 @@ test("add9 needs the 9th and slash chords need their bass", () => {
 
   const wrongBass = auditVoicing("A/C#", [45, 52, 57, 61]);
   assert.equal(wrongBass[0].kind, "bass");
+});
+
+test("altered dominants used by the funk skill parse and pass", () => {
+  assert.deepEqual(auditVoicing("E7#9", [40, 56, 59, 62, 67]), []);
+  assert.equal(auditVoicing("E7#9", [40, 56, 59, 62])[0].degree, "#9");
 });
 
 test("a mislabelled chord is caught", () => {

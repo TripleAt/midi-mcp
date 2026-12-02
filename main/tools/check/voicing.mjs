@@ -35,6 +35,12 @@ const QUALITIES = {
   sus2: { intervals: [0, 2, 7], required: [0, 2], names: { 0: "root", 2: "2nd" } },
   "9": { intervals: [0, 4, 7, 10, 2], required: [0, 4, 10, 2], names: { 0: "root", 4: "3rd", 10: "7th", 2: "9th" } },
   m9: { intervals: [0, 3, 7, 10, 2], required: [0, 3, 10, 2], names: { 0: "root", 3: "3rd", 10: "7th", 2: "9th" } },
+  maj9: { intervals: [0, 4, 7, 11, 2], required: [0, 4, 11, 2], names: { 0: "root", 4: "3rd", 11: "7th", 2: "9th" } },
+  m11: { intervals: [0, 3, 7, 10, 5], required: [0, 3, 10, 5], names: { 0: "root", 3: "3rd", 10: "7th", 5: "11th" } },
+  "7#9": { intervals: [0, 4, 7, 10, 3], required: [0, 4, 10, 3], names: { 0: "root", 4: "3rd", 10: "7th", 3: "#9" } },
+  "7b9": { intervals: [0, 4, 7, 10, 1], required: [0, 4, 10, 1], names: { 0: "root", 4: "3rd", 10: "7th", 1: "b9" } },
+  "7#11": { intervals: [0, 4, 7, 10, 6], required: [0, 4, 10, 6], names: { 0: "root", 4: "3rd", 10: "7th", 6: "#11" } },
+  "13": { intervals: [0, 4, 7, 10, 9], required: [0, 4, 10, 9], names: { 0: "root", 4: "3rd", 10: "7th", 9: "13th" } },
 };
 
 export const parseChord = (symbol) => {
@@ -43,10 +49,11 @@ export const parseChord = (symbol) => {
   const match = /^([A-G][#b]?)(.*)$/.exec(slash[0].trim());
   if (!match) return null;
   const rootPc = parseNote(match[1]);
-  const quality = QUALITIES[match[2]];
+  // Own properties only: "Cconstructor" must not resolve to a prototype member.
+  const quality = Object.hasOwn(QUALITIES, match[2]) ? QUALITIES[match[2]] : null;
   if (rootPc === null || !quality) return null;
-  const bassPc = slash[1] ? parseNote(slash[1].trim()) : null;
-  if (slash[1] && bassPc === null) return null;
+  const bassPc = slash.length === 2 ? parseNote(slash[1].trim()) : null;
+  if (slash.length === 2 && bassPc === null) return null;
   return { rootPc, quality, bassPc };
 };
 

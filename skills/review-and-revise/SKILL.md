@@ -46,7 +46,7 @@ node main/tools/check-voicing.mjs chart.json
 Rules the tool enforces:
 
 - root, 3rd and the tone named by the symbol (7th, 9th, 6th) must be present
-- the 5th is optional; shell and rootless voicings are fine
+- the 5th is optional; shell voicings are fine
 - a slash chord's lowest note must be the named bass
 
 When a chord is voiced as a triad, either add the missing tone or **rename the
@@ -86,9 +86,13 @@ in the instrument, the release or the mix.
 
 ## 4. Re-open and compare
 
-Open the saved MIDI again and compare the events with the chart: notes, durations,
-velocities. A save path can trim same-pitch overlaps, so listen to the file, not to
-the plan.
+Open the saved MIDI again and compare it with the score you wrote from. The chart
+gives the pitches; the composition (or the events you inserted) gives the durations
+and velocities. A save path can trim same-pitch overlaps, so listen to the file, not
+to the plan.
+
+Unsupported symbols (anything `check-voicing` reports as `cannot parse chord symbol`)
+must be checked by hand and listed in the report.
 
 ## 5. Report
 
