@@ -82,8 +82,11 @@ main/tools/check/dissonance.mjs   解析本体（トラック間の重なりを�
 ```
 
 - トラック間（同じトラック内も可）で 8 分以上重なる半音・短 9 度を `clash`
-- C4 以下の長 2 度、C3 以下の 3 度を `low`（low interval limit）
+  - ただし下の音が C3 未満の短 9 度は maj7 の 7th と root を誤検出しないため除外
+- C4 未満の長 2 度、C3 未満の 3 度を `low`（low interval limit）
 - 打楽器（チャンネル 10）は対象外。既定は報告のみ、`--strict` で exit 1
+- 引数エラーや読み込み失敗は exit 2
+- 検出は `--max-findings`（既定 200）で打ち切られ、その場合は上限到達を表示する
 
 ```bash
 node main/tools/check-dissonance.mjs song.mid

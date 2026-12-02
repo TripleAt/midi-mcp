@@ -71,7 +71,8 @@ MP3 encoding is intentionally not included (it would pull in an LGPL encoder).
 
 ## Check for dissonance
 `main/tools/check-dissonance.mjs` lists sustained semitone clashes between tracks and
-crowded intervals in the low register, before you render:
+crowded intervals in the low register, before you render (minor 9ths with the lower note
+below C3 are skipped, so a maj7's 7th under its root is not reported):
 ```bash
 node main/tools/check-dissonance.mjs song.mid
 ```

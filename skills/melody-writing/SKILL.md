@@ -94,7 +94,7 @@ Land on a chord tone and let the harmony finish the sentence:
 - [ ] phrase ends on a cadence
 - [ ] notes held for an eighth or more are chord tones or approved tensions against the
       chord of that bar, not merely in the key
-- [ ] `node main/tools/check-dissonance.mjs` reports no unexplained clash
+- [ ] `node main/tools/check-dissonance.mjs <in.mid>` reports no unexplained clash
 - [ ] `validate` reports no issues
 
 ## Final report

@@ -163,6 +163,26 @@ test("locates findings after a time-signature change", async (t) => {
   assert.equal(payload.findings[0].start, 3360);
 });
 
+test("says when the finding limit cut the scan short", async (t) => {
+  const midiPath = await makeMidi(t, [
+    { name: "Chords", channel: 0, instrument: 0, events: [note(62, 0, 1920), note(64, 1920, 1920)] },
+    {
+      name: "Lead",
+      channel: 1,
+      instrument: 73,
+      events: [note(63, 0, 960), note(65, 1920, 960)],
+    },
+  ]);
+
+  const result = run([midiPath, "--max-findings", "1", "--json"]);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.count, 1);
+  assert.equal(payload.truncated, true);
+
+  const text = run([midiPath, "--max-findings", "1"]);
+  assert.match(text.stdout, /limit reached/);
+});
+
 test("emits JSON for scripts", async (t) => {
   const midiPath = await makeMidi(t, [
     { name: "Chords", channel: 0, instrument: 0, events: [note(62, 0, 1920)] },

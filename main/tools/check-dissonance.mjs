@@ -9,7 +9,7 @@ import { analyze, formatFindings } from "./check/dissonance.mjs";
 const { Midi } = midiPkg;
 
 const USAGE =
-  "Usage: node main/tools/check-dissonance.mjs <in.mid> [--min-ticks <ticks>] [--low-limit 60] [--low-third-limit 48] [--strict] [--json]";
+  "Usage: node main/tools/check-dissonance.mjs <in.mid> [--min-ticks <ticks>] [--low-limit 60] [--low-third-limit 48] [--max-findings 200] [--strict] [--json]";
 
 const fail = (message) => {
   console.error(`Error: ${message}`);
@@ -34,12 +34,13 @@ for (let i = 0; i < args.length; i++) {
     json = true;
   } else if (arg === "--strict") {
     strict = true;
-  } else if (arg === "--min-ticks" || arg === "--low-limit" || arg === "--low-third-limit") {
+  } else if (arg === "--min-ticks" || arg === "--low-limit" || arg === "--low-third-limit" || arg === "--max-findings") {
     const value = args[i + 1];
     if (value === undefined || value.startsWith("--")) fail(`${arg} requires a value`);
     if (arg === "--min-ticks") options.minOverlapTicks = readNumber(arg, value);
     else if (arg === "--low-limit") options.lowLimit = readNumber(arg, value);
-    else options.lowThirdLimit = readNumber(arg, value);
+    else if (arg === "--low-third-limit") options.lowThirdLimit = readNumber(arg, value);
+    else options.maxFindings = readNumber(arg, value);
     i += 1;
   } else if (arg.startsWith("--")) {
     fail(`unknown option ${arg}`);
@@ -56,13 +57,14 @@ if (positionals.length === 0) {
 try {
   const inputPath = path.resolve(positionals[0]);
   const midi = new Midi(await fs.readFile(inputPath));
-  const findings = analyze(midi, options);
+  const { findings, truncated } = analyze(midi, options);
 
   if (json) {
-    console.log(JSON.stringify({ input: inputPath, count: findings.length, findings }));
+    console.log(JSON.stringify({ input: inputPath, count: findings.length, truncated, findings }));
   } else {
     for (const line of formatFindings(findings)) console.log(line);
-    console.log(`${findings.length} finding(s)`);
+    const note = truncated ? " (limit reached; raise --max-findings)" : "";
+    console.log(`${findings.length} finding(s)${note}`);
   }
   // Findings are a judgement call, so they are reported but not fatal unless
   // the caller asks for a gate.

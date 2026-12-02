@@ -69,12 +69,12 @@ MP3 変換は意図的に含めていません（LGPL のエンコーダを依�
 
 ## 不協和チェック
 `main/tools/check-dissonance.mjs` は、トラック間で 8 分以上重なる半音・短 9 度と、
-低音域の密集を書き出し前に列挙します:
+低音域の密集を書き出し前に列挙します（下の音が C3 未満の短 9 度は対象外）:
 ```bash
 node main/tools/check-dissonance.mjs song.mid
 ```
-既定では報告のみ（終了コード 0）。`--strict` で 1 件でもあれば exit 1、`--json` で
-機械可読な出力になります。
+既定では検出結果のみでは失敗しません（終了コード 0）。`--strict` で 1 件でもあれば
+exit 1、引数エラーや読み込み失敗は exit 2、`--json` で機械可読な出力になります。
 
 ## クイックスタート
 1. サーバーを起動: `node main/dist/mcp/index.js`

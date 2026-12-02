@@ -14,9 +14,7 @@ export const DEFAULT_OPTIONS = {
   lowThirdLimit: 48,
   ignoreTracks: [],
   maxFindings: 200,
-};
-
-const collectNotes = (midi, ignoreTracks) => {
+};const collectNotes = (midi, ignoreTracks) => {
   const notes = [];
   midi.tracks.forEach((track, index) => {
     // Channel 10 is percussion: pitch number picks the drum, not the harmony.
@@ -74,8 +72,9 @@ const ticksToBbt = (midi, ticks) => {
 
 /**
  * Compare every pair of overlapping notes on different (or the same) track.
- * Returns findings sorted by time:
- *   { kind: "clash" | "low", bar, beat, ticks, tracks, notes, interval }
+ * Returns { findings, truncated }, where findings are sorted by time:
+ *   { kind: "clash" | "low", bar, beat, tick, start, overlap, tracks, notes, interval }
+ * `truncated` is true when maxFindings stopped the scan early.
  */
 export const analyze = (midi, options = {}) => {
   const opts = { ...DEFAULT_OPTIONS, ...options };
@@ -117,11 +116,11 @@ export const analyze = (midi, options = {}) => {
         notes: [a.midi, b.midi],
         interval,
       });
-      if (findings.length >= opts.maxFindings) return findings;
+      if (findings.length >= opts.maxFindings) return { findings, truncated: true };
     }
   }
 
-  return findings;
+  return { findings, truncated: false };
 };
 
 export const formatFindings = (findings) =>
