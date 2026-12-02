@@ -21,6 +21,7 @@ skills/
 | [form-and-structure](form-and-structure/SKILL.md) | 曲全体の構成と時間配分 |
 | [arrangement-and-instrumentation](arrangement-and-instrumentation/SKILL.md) | 編成・音域・密度・パン |
 | [midi-production](midi-production/SKILL.md) | tick・velocity・CC・保存・書き出し |
+| [review-and-revise](review-and-revise/SKILL.md) | 完成後の監査（記号とボイシング、音程、試聴） |
 | [style-celtic](style-celtic/SKILL.md) | ケルト風（ジグ/リール、モード） |
 | [style-funk](style-funk/SKILL.md) | ファンク（16分シンコペ、7#9） |
 
@@ -32,9 +33,11 @@ skills/
 4. [melody-writing](melody-writing/SKILL.md) / [counterpoint](counterpoint/SKILL.md) で旋律を書く
 5. [arrangement-and-instrumentation](arrangement-and-instrumentation/SKILL.md) で編成を整える
 6. [midi-production](midi-production/SKILL.md) の手順で保存・検証・書き出し
+7. [review-and-revise](review-and-revise/SKILL.md) で記号とボイシング・音程・試聴を監査する
 
 不協和は耳だけで判断せず、`node main/tools/check-dissonance.mjs song.mid` で
 半音の衝突と低音域の密集を先に洗い出します（[harmony-and-voicing/references/avoid-notes.md](harmony-and-voicing/references/avoid-notes.md)）。
+コード記号と実際のボイシングの一致は `node main/tools/check-voicing.mjs chart.json` で確認します。
 
 ジャンルが決まっている場合は `style-celtic` / `style-funk` を先に読んで、
 テンポ・拍子・音色の初期値を決めると迷いません。

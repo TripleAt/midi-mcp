@@ -78,6 +78,13 @@ node main/tools/check-dissonance.mjs song.mid
 ```
 It reports by default and exits 1 with `--strict`; `--json` is available for scripts.
 
+`main/tools/check-voicing.mjs` audits a chord chart against the voicings actually
+written: each symbol's root, 3rd and named 7th/9th must sound, and a slash chord's
+lowest note must be the named bass.
+```bash
+node main/tools/check-voicing.mjs chart.json
+```
+
 ## Quick start
 1. Start the server: `node main/dist/mcp/index.js`
 2. Use an MCP client to call tools like `open_midi`, `get_tracks`, `insert_notes`, `commit`

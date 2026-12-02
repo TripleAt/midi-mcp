@@ -111,6 +111,8 @@ Set tempo and meter with `set_timeline`; it upserts, so other tempo entries stay
 - [ ] common tones held, no parallel 5/8
 - [ ] tensions match the chord quality
 - [ ] avoid notes only appear as passing or appoggiatura figures
+- [ ] every chord's voicing contains the tones its symbol promises (7th, 9th,
+      6th); if a tone is intentionally left out, rename the chord (Gmaj7 → G)
 - [ ] every note held for an eighth or more is a chord tone or an approved tension
       against the chord sounding at that moment, in **every** track (not only the bed)
 - [ ] no seconds below C4 and no thirds below C3 between adjacent voices
