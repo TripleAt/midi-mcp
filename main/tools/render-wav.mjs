@@ -277,7 +277,8 @@ const voiceTom = (freq, start, velocity, pan) => {
   for (let i = 0; i < length; i++) {
     const t = i / SR;
     phase += period(freq * (1 + 0.25 * Math.exp(-t * 25)));
-    write(begin + i, Math.sin(phase) * Math.exp(-t * 9) * velocity * 0.35, pan);
+    const release = Math.max(0, Math.min(1, (0.35 - t) / 0.05));
+    write(begin + i, Math.sin(phase) * Math.exp(-t * 9) * velocity * 0.35 * release, pan);
   }
 };
 
