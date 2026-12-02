@@ -57,14 +57,15 @@ export const renderMidiToWav = async (input, output, options = {}) => {
   };
 
   const voices = createVoices({ SR, frames, write });
-  const unsupported = new Set();
+  const unsupportedDrums = new Set();
+  const unsupportedPrograms = new Map();
 
   for (const track of midi.tracks) {
     const channel = track.channel;
     const pan = PANS[channel] ?? 0.5;
     const program = track.instrument?.number ?? 0;
     const voiceName = channel === 9 ? null : voiceForProgram(program, config);
-    const voice = voiceName ? voices[voiceName] : null;
+    const voice = voiceName && Object.hasOwn(voices, voiceName) ? voices[voiceName] : null;
 
     for (const note of track.notes) {
       const start = midi.header.ticksToSeconds(note.ticks);
@@ -73,13 +74,13 @@ export const renderMidiToWav = async (input, output, options = {}) => {
       if (channel === 9) {
         const drum = drumForNote(note.midi, config);
         if (!playDrum(voices, drum, note.midi, start, note.velocity, pan)) {
-          unsupported.add(note.midi);
+          unsupportedDrums.add(note.midi);
         }
         continue;
       }
 
       if (typeof voice !== "function") {
-        unsupported.add(note.midi);
+        unsupportedPrograms.set(program, voiceName);
         continue;
       }
       voice(frequency, start, Math.max(0.05, note.duration), note.velocity, pan);
@@ -88,14 +89,20 @@ export const renderMidiToWav = async (input, output, options = {}) => {
 
   const mixed = mixdown({ left, right, SR, seconds: totalSeconds });
   const warnings = [];
-  if (unsupported.size > 0) {
-    warnings.push(`no voice for percussion note(s): ${[...unsupported].sort((a, b) => a - b).join(", ")}`);
+  if (unsupportedDrums.size > 0) {
+    warnings.push(`no voice for percussion note(s): ${[...unsupportedDrums].sort((a, b) => a - b).join(", ")}`);
+  }
+  if (unsupportedPrograms.size > 0) {
+    const list = [...unsupportedPrograms].map(([program, name]) => `${program} (${name})`).join(", ");
+    warnings.push(`no voice for program(s): ${list}`);
   }
   if (mixed.peak === 0) {
     const detail = warnings.length > 0 ? ` ${warnings.join("; ")}` : "";
-    throw new Error(
+    const error = new Error(
       `the rendered WAV is silent. The MIDI may use instruments or percussion notes this renderer has no voice for.${detail}`
     );
+    error.warnings = warnings;
+    throw error;
   }
 
   const bytes = await encodeWav(outputPath, { ...mixed, SR });
