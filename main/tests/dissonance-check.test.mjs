@@ -201,6 +201,20 @@ test("the finding limit keeps the earliest clashes", async (t) => {
   assert.equal(payload.findings[0].start, 480);
 });
 
+test("a monophonic track flags consonant self-overlaps too", async (t) => {
+  const midiPath = await makeMidi(t, [
+    { name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 480), note(76, 240, 480)] },
+  ]);
+
+  // C + E is consonant, so the interval rules alone report nothing.
+  assert.equal(run([midiPath, "--strict"]).status, 0);
+
+  const flagged = run([midiPath, "--monophonic", "Lead", "--strict"]);
+  assert.equal(flagged.status, 1, flagged.stderr);
+  assert.match(flagged.stdout, /overlap/);
+  assert.match(flagged.stdout, /Lead C5 \+ Lead E5/);
+});
+
 test("emits JSON for scripts", async (t) => {
   const midiPath = await makeMidi(t, [
     { name: "Chords", channel: 0, instrument: 0, events: [note(62, 0, 1920)] },

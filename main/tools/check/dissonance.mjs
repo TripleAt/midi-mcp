@@ -13,6 +13,9 @@ export const DEFAULT_OPTIONS = {
   lowLimit: 60,
   lowThirdLimit: 48,
   ignoreTracks: [],
+  // Tracks that must be single lines: any overlap within one is a finding,
+  // consonant or not.
+  monophonic: [],
   maxFindings: 200,
 };const collectNotes = (midi, ignoreTracks) => {
   const notes = [];
@@ -80,6 +83,7 @@ export const analyze = (midi, options = {}) => {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const notes = collectNotes(midi, opts.ignoreTracks ?? []);
   const minOverlap = opts.minOverlapTicks ?? Math.round(midi.header.ppq / 2);
+  const monophonic = new Set(opts.monophonic ?? []);
   const findings = [];
 
   for (let i = 0; i < notes.length; i++) {
@@ -90,6 +94,24 @@ export const analyze = (midi, options = {}) => {
       // every later note.
       if (b.start >= a.end) break;
       const overlap = Math.min(a.end, b.end) - Math.max(a.start, b.start);
+      const start = Math.max(a.start, b.start);
+
+      // A line that must be monophonic: any overlap is a placement error,
+      // even when the two pitches are consonant (the default interval rules
+      // would miss C + E).
+      if (a.trackIndex === b.trackIndex && monophonic.has(a.track)) {
+        findings.push({
+          kind: "overlap",
+          ...ticksToBbt(midi, start),
+          start,
+          overlap,
+          tracks: [a.track, a.track],
+          notes: [a.midi, b.midi],
+          interval: Math.abs(a.midi - b.midi),
+        });
+        continue;
+      }
+
       if (overlap < minOverlap) continue;
 
       const interval = Math.abs(a.midi - b.midi);
@@ -107,7 +129,6 @@ export const analyze = (midi, options = {}) => {
           (interval <= 4 && lowest < opts.lowThirdLimit));
       if (!clash && !low) continue;
 
-      const start = Math.max(a.start, b.start);
       findings.push({
         kind: clash ? "clash" : "low",
         ...ticksToBbt(midi, start),
@@ -131,6 +152,6 @@ export const formatFindings = (findings) =>
     const [left, right] = finding.notes.map(
       (note, index) => `${finding.tracks[index]} ${pitchName(note)}`
     );
-    const label = finding.kind === "clash" ? "clash" : "low";
+    const label = finding.kind === "clash" ? "clash" : finding.kind === "low" ? "low" : "overlap";
     return `bar ${finding.bar} beat ${finding.beat}  ${label}  ${left} + ${right}  (${finding.overlap} ticks)`;
   });

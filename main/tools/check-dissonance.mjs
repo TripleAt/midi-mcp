@@ -9,7 +9,7 @@ import { analyze, formatFindings } from "./check/dissonance.mjs";
 const { Midi } = midiPkg;
 
 const USAGE =
-  "Usage: node main/tools/check-dissonance.mjs <in.mid> [--min-ticks <ticks>] [--low-limit 60] [--low-third-limit 48] [--max-findings 200] [--strict] [--json]";
+  "Usage: node main/tools/check-dissonance.mjs <in.mid> [--min-ticks <ticks>] [--low-limit 60] [--low-third-limit 48] [--max-findings 200] [--monophonic <track>] [--strict] [--json]";
 
 const fail = (message) => {
   console.error(`Error: ${message}`);
@@ -34,6 +34,11 @@ for (let i = 0; i < args.length; i++) {
     json = true;
   } else if (arg === "--strict") {
     strict = true;
+  } else if (arg === "--monophonic") {
+    const value = args[i + 1];
+    if (value === undefined || value.startsWith("--")) fail(`${arg} requires a track name`);
+    (options.monophonic ??= []).push(value);
+    i += 1;
   } else if (arg === "--min-ticks" || arg === "--low-limit" || arg === "--low-third-limit" || arg === "--max-findings") {
     const value = args[i + 1];
     if (value === undefined || value.startsWith("--")) fail(`${arg} requires a value`);
