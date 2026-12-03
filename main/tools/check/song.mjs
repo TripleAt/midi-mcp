@@ -305,7 +305,14 @@ export const auditSong = (midi, chart, options = {}) => {
       if (melodyNotes.length === 0) continue;
       const top = Math.max(...melodyNotes.map((n) => n.midi));
       const high = track.notes
-        .filter((n) => overlapOf(n, entry) > 0 && n.velocity >= 0.2)
+        .filter(
+          (n) =>
+            overlapOf(n, entry) > 0 &&
+            n.velocity >= 0.2 &&
+            // The rule is about the highest *sustained* line; a fast arp above
+            // the melody is a sparkle, not the lead.
+            n.durationTicks >= midi.header.ppq
+        )
         .sort((a, b) => b.midi - a.midi)[0];
       if (high && high.midi >= top + 3 && firstBar === null) {
         firstBar = entry.bar;
