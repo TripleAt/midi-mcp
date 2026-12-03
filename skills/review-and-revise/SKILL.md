@@ -26,7 +26,33 @@ triads (Bm7 without A, Gmaj7 without F#, Em7 without D) and one chord was even
 mislabelled (Fm7 over an F#m voicing). A bell playing A over the "Bm7" bar had no
 7th under it, so the note sounded foreign. Nothing in the old checks could see that.
 
-## 1. Audit the chart against the voicings
+## 0. Lint the whole song first
+
+```bash
+node main/tools/check-song.mjs song.mid --chart song-chart.json
+```
+
+This combines the chord, interval, phrasing and register rules into compiler-style
+warnings, tagged with the skill they come from:
+
+```
+song.mid
+  bar 25 beat 2  warning  climax   A is the phrase peak at bar 25, before the last third
+  bar 9 beat 4   warning  register Piano F# sits above the melody B (first at bar 9)
+0 error(s), 18 warning(s)
+```
+
+`song-chart.json` adds the per-bar symbols to the voicings:
+
+```json
+{ "chords": { "Bm7": [47, 54, 57, 62] }, "bars": ["Dadd9", "A/C#", "Bm7", "G"] }
+```
+
+It never edits. **Show the list to the user and ask which items to fix before
+changing anything.** Warnings are style rules, not all of them should be fixed;
+errors should be.
+
+## 2. Audit the chart against the voicings
 
 Keep the chart you composed from and run:
 
@@ -113,6 +139,7 @@ If anything was changed, say that every check was re-run.
 
 ## Check
 
+- [ ] `check-song` warnings shown to the user before any fix
 - [ ] every symbol's defining tones sound (`check-voicing` clean)
 - [ ] every interval finding fixed or explained (`check-dissonance`)
 - [ ] no melodic track overlaps its own next note

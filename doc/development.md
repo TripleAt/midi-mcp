@@ -23,6 +23,7 @@ npm test
 | `npm run render` | MIDI → WAV（`main/tools/render-wav.mjs`） |
 | `npm run dissonance` | 半音衝突・低音域の密集を一覧（`main/tools/check-dissonance.mjs`） |
 | `npm run voicing` | コード記号とボイシングの一致を監査（`main/tools/check-voicing.mjs`） |
+| `npm run song` | スキル違反を warning 形式で一覧（`main/tools/check-song.mjs`） |
 | `npm run example` | サンプルジングル生成（`main/tools/make-jingle.mjs`） |
 | `npm test` | ビルドして `node --test`（`main/tests/*.test.mjs` を自動探索） |
 
@@ -52,6 +53,7 @@ doc/      ドキュメント
 | `render-wav.test.mjs` | WAV 出力のヘッダ・長さ・音量 |
 | `dissonance-check.test.mjs` | 半音衝突・低音域の密集の検出 |
 | `voicing-check.test.mjs` | コード記号とボイシングの一致の監査 |
+| `song-lint.test.mjs` | 旋律・和声・編成のスキル違反の検出 |
 | `review-findings.test.mjs` | レビューで見つかった不具合の回帰テスト |
 | `codex-findings.test.mjs` | Codex レビュー指摘の回帰テスト |
 

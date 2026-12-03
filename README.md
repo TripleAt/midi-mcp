@@ -85,6 +85,12 @@ lowest note must be the named bass.
 node main/tools/check-voicing.mjs chart.json
 ```
 
+`main/tools/check-song.mjs` runs the whole skill lint (phrasing, holds, voicing,
+intervals, register) and prints compiler-style warnings; it never edits:
+```bash
+node main/tools/check-song.mjs song.mid --chart song-chart.json
+```
+
 ## Quick start
 1. Start the server: `node main/dist/mcp/index.js`
 2. Use an MCP client to call tools like `open_midi`, `get_tracks`, `insert_notes`, `commit`

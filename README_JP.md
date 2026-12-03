@@ -84,6 +84,13 @@ exit 1、引数エラーや読み込み失敗は exit 2、`--json` で機械可�
 node main/tools/check-voicing.mjs chart.json
 ```
 
+`main/tools/check-song.mjs` は、旋律のフレーズ、保持音、記号とボイシング、音程、
+編成のルールをまとめて検査し、コンパイラの警告のように出します（自動修正はしません）。
+
+```bash
+node main/tools/check-song.mjs song.mid --chart song-chart.json
+```
+
 ## クイックスタート
 1. サーバーを起動: `node main/dist/mcp/index.js`
 2. MCP クライアントから `open_midi`, `get_tracks`, `insert_notes`, `commit` などを呼び出す
