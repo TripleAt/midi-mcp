@@ -59,7 +59,7 @@ const buildBars = (midi) => {
     0,
     ...midi.tracks.flatMap((track) => track.notes.map((n) => n.ticks + n.durationTicks))
   );
-  const songEnd = lastNote + 1;
+  const songEnd = Math.max(1, lastNote);
   const bars = [];
   let tick = 0;
   let index = 0;
@@ -68,9 +68,11 @@ const buildBars = (midi) => {
     const [numerator, denominator] = sigs[i].timeSignature;
     const beatTicks = Math.round((ppq * 4) / denominator);
     const barTicks = beatTicks * numerator;
-    const next = i + 1 < sigs.length ? sigs[i + 1].ticks : songEnd;
+    const nextMeter = sigs[i + 1]?.ticks ?? Infinity;
+    const next = Math.min(nextMeter, songEnd);
     while (tick < next) {
-      const end = Math.min(tick + barTicks, next);
+      // A meter change can shorten a bar. A final note-off leaves a rest.
+      const end = Math.min(tick + barTicks, nextMeter);
       bars.push({ bar: index, start: tick, end, barTicks, beatTicks, beats: numerator });
       tick = end;
       index += 1;
