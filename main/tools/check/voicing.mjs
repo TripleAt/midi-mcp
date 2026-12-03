@@ -54,7 +54,7 @@ export const parseChord = (symbol) => {
   if (rootPc === null || !quality) return null;
   const bassPc = slash.length === 2 ? parseNote(slash[1].trim()) : null;
   if (slash.length === 2 && bassPc === null) return null;
-  return { rootPc, quality, bassPc };
+  return { rootPc, quality, bassPc, name: match[2] };
 };
 
 /**

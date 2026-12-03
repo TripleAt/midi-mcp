@@ -120,6 +120,41 @@ node main/tools/check-voicing.mjs chart.json
 7th を意図的に省いたなら、記号も `Gmaj7` ではなく `G` にします。記号と音が
 食い違うと、次のレビューで問題が見えなくなります。
 
+## スキル違反のリンタ
+
+```
+main/tools/check-song.mjs   CLI
+main/tools/check/song.mjs   ルール判定
+```
+
+曲全体をスキルのルールで検査し、コンパイラの警告のように出します。編集はしません。
+
+```bash
+node main/tools/check-song.mjs song.mid --chart song-chart.json
+```
+
+- `--chart` は省略可（省略時はコード依存の検査だけをスキップ）
+- `bar / beat / severity / rule / message` の形式で、ルール名は
+  `melody/climax`, `melody/rest`, `melody/leap`, `melody/cadence`, `melody/hold`,
+  `melody/monophonic`, `harmony/voicing`, `harmony/clash`, `arrangement/register`
+
+`song-chart.json` はコード表（記号 → ボイシング）と、小節ごとの記号を持ちます。
+
+```json
+{
+  "chords": {
+    "Dadd9": [50, 57, 64, 66],
+    "A/C#": [49, 52, 57, 61],
+    "Bm7": [47, 54, 57, 62],
+    "G": [43, 50, 55, 59]
+  },
+  "bars": ["Dadd9", "A/C#", "Bm7", "G"]
+}
+```
+
+既定はエラーがあれば exit 1、`--strict` ですべての警告でも exit 1、`--json` で
+機械可読。**警告は提示してから、直すものを選びます**（自動修正はしません）。
+
 
 ## MP3 について
 
