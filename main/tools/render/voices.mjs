@@ -157,20 +157,21 @@ export const createVoices = ({ SR, frames, write }) => {
 
   const voiceBell = (freq, start, duration, velocity, pan) => {
     const begin = Math.floor(start * SR);
-    const length = Math.ceil((duration + 0.6) * SR);
+    const length = Math.ceil((duration + 0.8) * SR);
     let phase = 0;
     for (let i = 0; i < length; i++) {
       const t = i / SR;
       phase += period(freq);
-      const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.6);
+      const release = t <= duration ? 1 : Math.max(0, 1 - (t - duration) / 0.8);
       const attack = Math.min(1, t / 0.002);
-      // Glockenspiel bars have inharmonic partials. Keep them as the strike
-      // colour but let them die quickly, otherwise they hold a pitch between
-      // chord tones for the whole note and read as a wrong note.
-      const body = Math.sin(phase) * Math.exp(-t * 4.5);
-      const strike = 0.28 * Math.sin(phase * 2.76) * Math.exp(-t * 16);
-      const shimmer = 0.1 * Math.sin(phase * 5.4) * Math.exp(-t * 26);
-      write(begin + i, (body + strike + shimmer) * attack * release * velocity * 0.18, pan);
+      // Music-box / celesta tine: harmonic partials only. Inharmonic partials
+      // (a glockenspiel's 2.76x and 5.4x) read as a xylophone, which is not
+      // the colour this track wants; the upper harmonics die first.
+      const body = Math.sin(phase) * Math.exp(-t * 3.2);
+      const octave = 0.28 * Math.sin(phase * 2) * Math.exp(-t * 7);
+      const twelfth = 0.1 * Math.sin(phase * 3) * Math.exp(-t * 12);
+      const plink = 0.05 * Math.sin(phase * 4) * Math.exp(-t * 20);
+      write(begin + i, (body + octave + twelfth + plink) * attack * release * velocity * 0.18, pan);
     }
   };
 
