@@ -62,16 +62,17 @@ node main/tools/check-dissonance.mjs song.mid
 It reports semitones, minor ninths above C3, seconds below C4 and thirds below C3.
 Read every finding; explain or fix each one.
 
-For each melodic track, also check the line against itself:
+For each melodic track, run the monophonic check:
 
 ```bash
-node main/tools/check-dissonance.mjs song.mid --min-ticks 0
+node main/tools/check-dissonance.mjs song.mid --monophonic Lead
 ```
 
-Rows where both voices are the same melody track are placement errors: a melody
-must not overlap its own next note. End the long note where the next one starts.
-The same run shows the short clashes the default threshold hides; treat a melody
-note that clashes with the harmony for more than a sixteenth as a finding.
+Every overlap inside that track is reported as `overlap`, consonant or not: a
+melody must not overlap its own next note. End the long note where the next one
+starts. The same command with `--min-ticks 0` also shows the short clashes the
+default threshold hides; treat a melody note that clashes with the harmony for
+more than a sixteenth as a finding.
 
 Known blind spots — do not assume these are clean:
 
