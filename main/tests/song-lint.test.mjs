@@ -3,8 +3,12 @@ import { spawnSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import midiPkg from "@tonejs/midi";
 import { createMidiHandlers } from "../dist/core/midi-handlers.js";
 import { MidiRepository } from "../dist/core/midi-repo.js";
+import { auditSong } from "../tools/check/song.mjs";
+
+const { Midi } = midiPkg;
 
 const root = process.cwd();
 const cli = path.join(root, "main", "tools", "check-song.mjs");
@@ -17,7 +21,7 @@ const note = (noteNumber, ticks, durationTicks, velocity = 0.7) => ({
   velocity,
 });
 
-const makeSong = async (t, tracks, chart) => {
+const makeSong = async (t, tracks, chart, header = {}) => {
   const dir = path.resolve(root, "tmp", `song-lint-${process.pid}-${Date.now()}-${Math.random()}`);
   await fs.mkdir(dir, { recursive: true });
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
@@ -29,7 +33,7 @@ const makeSong = async (t, tracks, chart) => {
     projectId: "default",
     outputPath: midiPath,
     composition: {
-      ppq: 480,
+      ppq: header.ppq ?? 480,
       tempos: [{ ticks: 0, bpm: 120 }],
       tracks,
     },
@@ -106,6 +110,64 @@ test("a 7th chord voiced without its 7th is an error", async (t) => {
   const voicing = JSON.parse(result.stdout).findings.filter((f) => f.rule === "voicing");
   assert.equal(voicing.length, 1);
   assert.match(voicing[0].message, /7th \(A\)/);
+});
+
+test("an omitted fifth is still a chord tone", async (t) => {
+  const { midiPath, chartPath } = await makeSong(
+    t,
+    [{ name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 480), note(67, 480, 480)] }],
+    { chords: { C: [48, 52] }, bars: ["C", "C", "C", "C"] }
+  );
+
+  const result = run(midiPath, chartPath, ["--json"]);
+  const findings = JSON.parse(result.stdout).findings;
+  assert.equal(findings.filter((f) => f.rule === "hold").length, 0);
+});
+
+test("the hold threshold follows the file's PPQ", async (t) => {
+  const { midiPath, chartPath } = await makeSong(
+    t,
+    [{ name: "Lead", channel: 0, instrument: 81, events: [note(65, 0, 960)] }],
+    { chords: { C: [48, 52, 55] }, bars: ["C"] },
+    { ppq: 960 }
+  );
+
+  const result = run(midiPath, chartPath, ["--json"]);
+  assert.ok(JSON.parse(result.stdout).findings.some((f) => f.rule === "hold"));
+});
+
+test("a held note is checked against every chord it crosses", async (t) => {
+  const { midiPath, chartPath } = await makeSong(
+    t,
+    [{ name: "Lead", channel: 0, instrument: 81, events: [note(72, BAR - 480, 960)] }],
+    { chords: { C: [48, 52, 55], Bm7: [47, 54, 57, 62] }, bars: ["C", "Bm7", "C", "C"] }
+  );
+
+  const result = run(midiPath, chartPath, ["--json"]);
+  const holds = JSON.parse(result.stdout).findings.filter((f) => f.rule === "hold");
+  assert.equal(holds.length, 1);
+  assert.equal(holds[0].bar, 2);
+  assert.match(holds[0].message, /Bm7/);
+});
+
+test("errors count from the full list even when findings are truncated", async (t) => {
+  const { midiPath, chartPath } = await makeSong(
+    t,
+    [{ name: "Lead", channel: 0, instrument: 81, events: [
+      note(72, 0, 480),
+      note(67, BAR, 480),
+      note(72, BAR * 2, 480),
+      note(65, BAR * 3, 480),
+    ] }],
+    { chords: { C: [48, 52, 55] }, bars: ["C", "C", "C", "C"] }
+  );
+
+  const midi = new Midi(await fs.readFile(midiPath));
+  const chart = JSON.parse(await fs.readFile(chartPath, "utf8"));
+  const result = auditSong(midi, chart, { maxFindings: 1 });
+  assert.equal(result.truncated, true);
+  assert.ok(result.errors >= 1);
+  assert.equal(result.findings.length, 1);
 });
 
 test("the text report looks like a compiler and says nothing was changed", async (t) => {

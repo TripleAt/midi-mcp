@@ -8,7 +8,8 @@ export const DEFAULT_OPTIONS = {
   phraseBars: 4,
   melody: "Lead",
   // A note held at least a quarter must be a chord tone or an allowed tension.
-  minHoldTicks: 480,
+  // null = a quarter note at the file's own PPQ.
+  minHoldTicks: null,
   maxFindings: 300,
 };
 
@@ -68,6 +69,7 @@ export const auditSong = (midi, chart, options = {}) => {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const { voicings, bars } = chartView(chart);
   const { beatTicks, barTicks, beats } = GRID(midi);
+  const minHold = opts.minHoldTicks ?? midi.header.ppq;
   const findings = [];
 
   const at = (ticks) => ({
@@ -82,7 +84,13 @@ export const auditSong = (midi, chart, options = {}) => {
     const symbol = chordAt(bar);
     if (!symbol) return null;
     const parsed = parseChord(symbol);
-    const tones = new Set((voicings[symbol] ?? []).map(pitchClass));
+    // Chord tones come from the symbol, not from the voicing: the fifth may be
+    // deliberately omitted from the accompaniment and is still a chord tone.
+    const tones = new Set(
+      parsed
+        ? parsed.quality.intervals.map((interval) => (parsed.rootPc + interval) % 12)
+        : (voicings[symbol] ?? []).map(pitchClass)
+    );
     return { symbol, parsed, tones };
   };
   const isAllowed = (bar, midiNote) => {
@@ -228,16 +236,26 @@ export const auditSong = (midi, chart, options = {}) => {
         `phrase ends on ${noteName(last.midi)} over ${info.symbol}, not a chord tone`
       );
     }
+  }
 
-    for (const n of phrase) {
-      if (n.durationTicks < opts.minHoldTicks) continue;
-      if (isAllowed(Math.floor(n.ticks / barTicks), n.midi)) continue;
-      const symbol = chordInfo(Math.floor(n.ticks / barTicks))?.symbol ?? "?";
+  // 3c. Held notes must fit every chord they sound over, not only the bar where
+  // they start: a suspension can become an avoid note under the next chord.
+  for (const n of notes) {
+    if (n.durationTicks < minHold) continue;
+    const firstBar = Math.floor(n.ticks / barTicks);
+    const lastBar = Math.floor((n.ticks + n.durationTicks - 1) / barTicks);
+    for (let bar = firstBar; bar <= lastBar; bar++) {
+      const from = bar * barTicks;
+      const to = from + barTicks;
+      const overlap = Math.min(n.ticks + n.durationTicks, to) - Math.max(n.ticks, from);
+      if (overlap < minHold) continue;
+      if (isAllowed(bar, n.midi)) continue;
+      const symbol = chordInfo(bar)?.symbol ?? "?";
       push(
         "hold",
         "error",
-        n.ticks,
-        `${noteName(n.midi)} held ${n.durationTicks} ticks over ${symbol} (avoid note)`
+        Math.max(n.ticks, from),
+        `${noteName(n.midi)} held ${overlap} ticks over ${symbol} (avoid note)`
       );
     }
   }
@@ -277,5 +295,15 @@ export const auditSong = (midi, chart, options = {}) => {
   }
 
   findings.sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.rule.localeCompare(b.rule));
-  return findings.slice(0, opts.maxFindings);
+  // Counts and failure status must come from the complete list; the cap only
+  // limits what is displayed.
+  const errors = findings.filter((finding) => finding.severity === "error").length;
+  const warnings = findings.length - errors;
+  return {
+    findings: findings.slice(0, opts.maxFindings),
+    truncated: findings.length > opts.maxFindings,
+    total: findings.length,
+    errors,
+    warnings,
+  };
 };
