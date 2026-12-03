@@ -48,6 +48,9 @@ const run = (midiPath, chartPath, extra = []) =>
     encoding: "utf8",
   });
 
+const runWithoutChart = (midiPath, extra = []) =>
+  spawnSync(process.execPath, [cli, midiPath, ...extra], { cwd: root, encoding: "utf8" });
+
 const C_MAJOR = { chords: { C: [48, 52, 55] }, bars: ["C", "C", "C", "C"] };
 
 test("a song that follows the phrasing rules has no findings", async (t) => {
@@ -168,6 +171,16 @@ test("errors count from the full list even when findings are truncated", async (
   assert.equal(result.truncated, true);
   assert.ok(result.errors >= 1);
   assert.equal(result.findings.length, 1);
+});
+
+test("runs without a chart and skips only the harmony rules", async (t) => {
+  const { midiPath } = await makeSong(t, [
+    { name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 480), note(65, 480, 480)] },
+  ], C_MAJOR);
+
+  const result = runWithoutChart(midiPath);
+  assert.notEqual(result.status, 2, result.stderr);
+  assert.doesNotMatch(result.stderr, /--chart is required/);
 });
 
 test("the text report looks like a compiler and says nothing was changed", async (t) => {
