@@ -42,12 +42,15 @@ test("the bell is a music-box tone, not a xylophone", () => {
   const octave = amplitudeAt(samples, 0.05, 880);
   assert.ok(octave > fundamental * 0.1, `octave ${octave} vs ${fundamental}`);
 
-  // The glockenspiel's inharmonic 2.76x must be absent at any point.
+  // The glockenspiel's inharmonic 2.76x must be absent at any point. Compare
+  // against the fundamental at the same instant: it decays, so a fixed baseline
+  // would let a partial through late in the note.
   for (const time of [0.05, 0.2, 0.5]) {
+    const fundamentalAtTime = amplitudeAt(samples, time, 440);
     const partial = amplitudeAt(samples, time, 440 * 2.76);
     assert.ok(
-      partial < fundamental * 0.01,
-      `2.76x at ${time}s is ${partial}, expected far below ${fundamental}`
+      partial < fundamentalAtTime * 0.01,
+      `2.76x at ${time}s is ${partial}, expected far below ${fundamentalAtTime}`
     );
   }
 });
