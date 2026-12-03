@@ -34,19 +34,23 @@ const amplitudeAt = (samples, startSeconds, freq) => {
   return (2 * Math.sqrt(re * re + im * im)) / n;
 };
 
-test("glock partials fade so they stop sounding like a wrong pitch", () => {
+test("the bell is a music-box tone, not a xylophone", () => {
   const samples = render("bell", 440);
-  const fundamental = amplitudeAt(samples, 0.5, 440);
-  const partial = amplitudeAt(samples, 0.5, 440 * 2.76);
+  const fundamental = amplitudeAt(samples, 0.05, 440);
 
-  assert.ok(fundamental > 0, "the bell should still sound at 0.5s");
-  // At 0.5s the inharmonic partial must be inaudible next to the fundamental.
-  assert.ok(
-    partial < fundamental * 0.01,
-    `partial ${partial.toFixed(5)} should be far below fundamental ${fundamental.toFixed(5)}`
-  );
+  // Harmonic octave gives the music-box body.
+  const octave = amplitudeAt(samples, 0.05, 880);
+  assert.ok(octave > fundamental * 0.1, `octave ${octave} vs ${fundamental}`);
 
-  // The strike still has the metallic colour when the note begins.
-  const strike = amplitudeAt(samples, 0.01, 440 * 2.76);
-  assert.ok(strike > amplitudeAt(samples, 0.5, 440 * 2.76));
+  // The glockenspiel's inharmonic 2.76x must be absent at any point. Compare
+  // against the fundamental at the same instant: it decays, so a fixed baseline
+  // would let a partial through late in the note.
+  for (const time of [0.05, 0.2, 0.5]) {
+    const fundamentalAtTime = amplitudeAt(samples, time, 440);
+    const partial = amplitudeAt(samples, time, 440 * 2.76);
+    assert.ok(
+      partial < fundamentalAtTime * 0.01,
+      `2.76x at ${time}s is ${partial}, expected far below ${fundamentalAtTime}`
+    );
+  }
 });
