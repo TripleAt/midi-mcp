@@ -21,7 +21,7 @@ const TENSIONS = {
   "": [2, 9, 11],
   add9: [2, 9, 11],
   "6": [2, 9, 11],
-  maj9: [2, 9, 11],
+  maj9: [2, 6, 9, 11],
   maj7: [2, 6, 9],
   M7: [2, 6, 9],
   m7: [2, 5],
@@ -204,14 +204,15 @@ export const auditSong = (midi, chart, options = {}) => {
 
     const top = Math.max(...inside.map((n) => n.midi));
     const peaks = inside.filter((n) => n.midi === top);
-    const firstBar = Math.floor((peaks[0].ticks - phraseStart) / first.barTicks);
-    const lastThird = opts.phraseBars - 2;
-    if (firstBar < lastThird) {
+    // "Last third" is a fraction of the phrase span, not a fixed two bars:
+    // meter changes and --phrase-bars 8 must both work.
+    const phraseSpan = phraseEnd - phraseStart;
+    if (peaks[0].ticks - phraseStart < phraseSpan * (2 / 3)) {
       add(
         "melody/climax",
         "warning",
         peaks[0].ticks,
-        `${noteName(top)} is the phrase peak at bar ${first.bar + firstBar + 1}, before the last third`
+        `${noteName(top)} is the phrase peak at bar ${barEntry(peaks[0].ticks).bar + 1}, before the last third`
       );
     }
     if (peaks.length > 1) {
@@ -239,7 +240,7 @@ export const auditSong = (midi, chart, options = {}) => {
       const delta = inside[i + 1].midi - inside[i].midi;
       if (Math.abs(delta) < 8 || i + 2 >= inside.length) continue;
       const next = inside[i + 2].midi - inside[i + 1].midi;
-      if (Math.abs(next) > 2 || Math.sign(next) === Math.sign(delta)) {
+      if (next === 0 || Math.abs(next) > 2 || Math.sign(next) === Math.sign(delta)) {
         add(
           "melody/leap",
           "warning",

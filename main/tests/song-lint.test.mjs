@@ -173,6 +173,54 @@ test("errors count from the full list even when findings are truncated", async (
   assert.equal(result.findings.length, 1);
 });
 
+test("a #11 over a maj9 is an allowed tension", async (t) => {
+  const { midiPath, chartPath } = await makeSong(
+    t,
+    [{ name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 480), note(66, 480, 480)] }],
+    { chords: { Cmaj9: [48, 52, 55, 59, 62] }, bars: ["Cmaj9", "Cmaj9", "Cmaj9", "Cmaj9"] }
+  );
+
+  const result = run(midiPath, chartPath, ["--json"]);
+  const findings = JSON.parse(result.stdout).findings;
+  assert.equal(findings.filter((f) => f.rule === "melody/hold").length, 0);
+});
+
+test("a repeated note does not answer a leap", async (t) => {
+  const { midiPath, chartPath } = await makeSong(
+    t,
+    [{ name: "Lead", channel: 0, instrument: 81, events: [
+      note(60, 0, 240),
+      note(69, 240, 240),
+      note(69, 480, 240),
+    ] }],
+    C_MAJOR
+  );
+
+  const result = run(midiPath, chartPath, ["--json"]);
+  assert.ok(JSON.parse(result.stdout).findings.some((f) => f.rule === "melody/leap"));
+});
+
+test("the climax window follows the phrase length, not two bars", async (t) => {
+  const { midiPath, chartPath } = await makeSong(
+    t,
+    [{ name: "Lead", channel: 0, instrument: 81, events: [
+      note(72, 0, 240),
+      note(72, BAR, 240),
+      note(72, BAR * 2, 240),
+      note(72, BAR * 3, 240),
+      note(72, BAR * 4, 240),
+      note(76, BAR * 5 + 960, 240),
+      note(72, BAR * 6, 240),
+      note(72, BAR * 7, 240),
+    ] }],
+    { chords: { C: [48, 52, 55] }, bars: Array(8).fill("C") }
+  );
+
+  const result = run(midiPath, chartPath, ["--json", "--phrase-bars", "8"]);
+  const findings = JSON.parse(result.stdout).findings;
+  assert.equal(findings.filter((f) => f.rule === "melody/climax").length, 0);
+});
+
 test("runs without a chart and skips only the harmony rules", async (t) => {
   const { midiPath } = await makeSong(t, [
     { name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 480), note(65, 480, 480)] },
