@@ -221,6 +221,24 @@ test("the climax window follows the phrase length, not two bars", async (t) => {
   assert.equal(findings.filter((f) => f.rule === "melody/climax").length, 0);
 });
 
+test("an eight-bar climax window includes its exact boundary despite a trailing rest", async (t) => {
+  const boundary = BAR * 8 * 2 / 3;
+  for (const offset of [-1, 0]) {
+    const { midiPath, chartPath } = await makeSong(t, [
+      { name: "Lead", channel: 0, instrument: 81, events: [
+        note(72, 0, 240),
+        note(76, boundary + offset, 240),
+        note(72, BAR * 7, 240),
+      ] },
+    ], { ...C_MAJOR, bars: Array(8).fill("C") });
+
+    const result = run(midiPath, chartPath, ["--json", "--phrase-bars", "8"]);
+    assert.equal(result.status, 0, result.stderr);
+    const peaks = JSON.parse(result.stdout).findings.filter((f) => f.rule === "melody/climax");
+    assert.deepEqual(peaks.map(({ bar, beat }) => [bar, beat]), offset < 0 ? [[6, 2]] : []);
+  }
+});
+
 test("runs without a chart and skips only the harmony rules", async (t) => {
   const { midiPath } = await makeSong(t, [
     { name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 480), note(65, 480, 480)] },
