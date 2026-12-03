@@ -133,16 +133,23 @@ main/tools/check/song.mjs   ルール判定
 node main/tools/check-song.mjs song.mid --chart song-chart.json
 ```
 
-- `melody/climax` `melody/rest` `melody/leap` `melody/cadence` — 4小節フレーズの形
-- `melody/hold` — 和音外の音を4分以上保持（avoid note）
-- `melody/monophonic` — 旋律が自分自身と重なる
-- `harmony/voicing` `harmony/clash` — 記号とボイシング、音程の衝突
-- `arrangement/register` — 伴奏が旋律より上に出る
+- `--chart` は省略可（省略時はコード依存の検査だけをスキップ）
+- `bar / beat / severity / rule / message` の形式で、ルール名は
+  `melody/climax`, `melody/rest`, `melody/leap`, `melody/cadence`, `melody/hold`,
+  `melody/monophonic`, `harmony/voicing`, `harmony/clash`, `arrangement/register`
 
 `song-chart.json` はコード表（記号 → ボイシング）と、小節ごとの記号を持ちます。
 
 ```json
-{ "chords": { "Bm7": [47, 54, 57, 62] }, "bars": ["Dadd9", "A/C#", "Bm7", "G"] }
+{
+  "chords": {
+    "Dadd9": [50, 57, 64, 66],
+    "A/C#": [49, 52, 57, 61],
+    "Bm7": [47, 54, 57, 62],
+    "G": [43, 50, 55, 59]
+  },
+  "bars": ["Dadd9", "A/C#", "Bm7", "G"]
+}
 ```
 
 既定はエラーがあれば exit 1、`--strict` ですべての警告でも exit 1、`--json` で

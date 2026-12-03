@@ -80,7 +80,7 @@ test("a held 11th over a major chord is an error", async (t) => {
   const result = run(midiPath, chartPath, ["--json"]);
   assert.equal(result.status, 1);
   const findings = JSON.parse(result.stdout).findings;
-  assert.ok(findings.some((f) => f.rule === "hold" && f.severity === "error"));
+  assert.ok(findings.some((f) => f.rule === "melody/hold" && f.severity === "error"));
 });
 
 test("a melody that overlaps itself is an error", async (t) => {
@@ -95,7 +95,7 @@ test("a melody that overlaps itself is an error", async (t) => {
 
   const result = run(midiPath, chartPath, ["--json"]);
   assert.equal(result.status, 1);
-  assert.ok(JSON.parse(result.stdout).findings.some((f) => f.rule === "monophonic"));
+  assert.ok(JSON.parse(result.stdout).findings.some((f) => f.rule === "melody/monophonic"));
 });
 
 test("a 7th chord voiced without its 7th is an error", async (t) => {
@@ -107,7 +107,7 @@ test("a 7th chord voiced without its 7th is an error", async (t) => {
 
   const result = run(midiPath, chartPath, ["--json"]);
   assert.equal(result.status, 1);
-  const voicing = JSON.parse(result.stdout).findings.filter((f) => f.rule === "voicing");
+  const voicing = JSON.parse(result.stdout).findings.filter((f) => f.rule === "harmony/voicing");
   assert.equal(voicing.length, 1);
   assert.match(voicing[0].message, /7th \(A\)/);
 });
@@ -121,7 +121,7 @@ test("an omitted fifth is still a chord tone", async (t) => {
 
   const result = run(midiPath, chartPath, ["--json"]);
   const findings = JSON.parse(result.stdout).findings;
-  assert.equal(findings.filter((f) => f.rule === "hold").length, 0);
+  assert.equal(findings.filter((f) => f.rule === "melody/hold").length, 0);
 });
 
 test("the hold threshold follows the file's PPQ", async (t) => {
@@ -133,7 +133,7 @@ test("the hold threshold follows the file's PPQ", async (t) => {
   );
 
   const result = run(midiPath, chartPath, ["--json"]);
-  assert.ok(JSON.parse(result.stdout).findings.some((f) => f.rule === "hold"));
+  assert.ok(JSON.parse(result.stdout).findings.some((f) => f.rule === "melody/hold"));
 });
 
 test("a held note is checked against every chord it crosses", async (t) => {
@@ -144,7 +144,7 @@ test("a held note is checked against every chord it crosses", async (t) => {
   );
 
   const result = run(midiPath, chartPath, ["--json"]);
-  const holds = JSON.parse(result.stdout).findings.filter((f) => f.rule === "hold");
+  const holds = JSON.parse(result.stdout).findings.filter((f) => f.rule === "melody/hold");
   assert.equal(holds.length, 1);
   assert.equal(holds[0].bar, 2);
   assert.match(holds[0].message, /Bm7/);
@@ -181,6 +181,6 @@ test("the text report looks like a compiler and says nothing was changed", async
   );
 
   const result = run(midiPath, chartPath);
-  assert.match(result.stdout, /bar \d+ beat \d+\s+error\s+hold/);
+  assert.match(result.stdout, /bar \d+ beat \d+\s+error\s+melody\/hold/);
   assert.match(result.stdout, /No files were changed/);
 });

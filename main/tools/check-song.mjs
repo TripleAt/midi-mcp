@@ -9,7 +9,7 @@ import { auditSong } from "./check/song.mjs";
 const { Midi } = midiPkg;
 
 const USAGE =
-  "Usage: node main/tools/check-song.mjs <in.mid> --chart <chart.json> [--melody Lead] [--phrase-bars 4] [--max-findings 300] [--json] [--strict]";
+  "Usage: node main/tools/check-song.mjs <in.mid> [--chart <chart.json>] [--melody Lead] [--phrase-bars 4] [--max-findings 300] [--json] [--strict]";
 
 const fail = (message) => {
   console.error(`Error: ${message}`);
@@ -49,13 +49,14 @@ if (positionals.length === 0) {
   console.error(USAGE);
   process.exit(2);
 }
-if (!options.chartPath) fail("--chart is required (the per-bar chord chart)");
 
 try {
   const inputPath = path.resolve(positionals[0]);
-  const chartPath = path.resolve(options.chartPath);
+  const chartPath = options.chartPath ? path.resolve(options.chartPath) : null;
   const midi = new Midi(await fs.readFile(inputPath));
-  const chart = JSON.parse((await fs.readFile(chartPath, "utf8")).replace(/^\uFEFF/, ""));
+  const chart = chartPath
+    ? JSON.parse((await fs.readFile(chartPath, "utf8")).replace(/^\uFEFF/, ""))
+    : { chords: {}, bars: [] };
 
   const { findings, truncated, total, errors, warnings } = auditSong(midi, chart, {
     melody: options.melody ?? "Lead",

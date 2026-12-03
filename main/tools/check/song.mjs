@@ -36,22 +36,47 @@ const TENSIONS = {
 };
 
 const SKILLS = {
-  climax: "skills/melody-writing/SKILL.md#2-development",
-  rest: "skills/melody-writing/SKILL.md#2-development",
-  leap: "skills/melody-writing/SKILL.md#important",
-  cadence: "skills/melody-writing/SKILL.md#3-cadence",
-  hold: "skills/harmony-and-voicing/references/avoid-notes.md",
-  monophonic: "skills/melody-writing/SKILL.md#4-write-it-with-midi-mcp",
-  voicing: "skills/review-and-revise/SKILL.md#1-audit-the-chart-against-the-voicings",
-  clash: "skills/harmony-and-voicing/references/avoid-notes.md",
-  register: "skills/arrangement-and-instrumentation/SKILL.md",
+  "melody/climax": "skills/melody-writing/SKILL.md#2-development",
+  "melody/rest": "skills/melody-writing/SKILL.md#2-development",
+  "melody/leap": "skills/melody-writing/SKILL.md#important",
+  "melody/cadence": "skills/melody-writing/SKILL.md#3-cadence",
+  "melody/hold": "skills/harmony-and-voicing/references/avoid-notes.md",
+  "melody/monophonic": "skills/melody-writing/SKILL.md#4-write-it-with-midi-mcp",
+  "harmony/voicing": "skills/review-and-revise/SKILL.md#1-audit-the-chart-against-the-voicings",
+  "harmony/clash": "skills/harmony-and-voicing/references/avoid-notes.md",
+  "arrangement/register": "skills/arrangement-and-instrumentation/SKILL.md",
 };
 
-const GRID = (midi) => {
-  const [numerator, denominator] = midi.header.timeSignatures?.[0]?.timeSignature ?? [4, 4];
-  const beatTicks = Math.round(midi.header.ppq * (4 / denominator));
-  const barTicks = beatTicks * numerator;
-  return { beatTicks, barTicks, beats: numerator };
+// Bar boundaries across meter changes. Each entry is one bar with its absolute
+// start/end, so positions and harmony lookup stay correct after a 3/4 or 6/8.
+const buildBars = (midi) => {
+  const ppq = midi.header.ppq;
+  const sigs =
+    midi.header.timeSignatures.length > 0
+      ? [...midi.header.timeSignatures].sort((a, b) => a.ticks - b.ticks)
+      : [{ ticks: 0, timeSignature: [4, 4] }];
+  const lastNote = Math.max(
+    0,
+    ...midi.tracks.flatMap((track) => track.notes.map((n) => n.ticks + n.durationTicks))
+  );
+  const songEnd = lastNote + 1;
+  const bars = [];
+  let tick = 0;
+  let index = 0;
+
+  for (let i = 0; i < sigs.length; i++) {
+    const [numerator, denominator] = sigs[i].timeSignature;
+    const beatTicks = Math.round((ppq * 4) / denominator);
+    const barTicks = beatTicks * numerator;
+    const next = i + 1 < sigs.length ? sigs[i + 1].ticks : songEnd;
+    while (tick < next) {
+      const end = Math.min(tick + barTicks, next);
+      bars.push({ bar: index, start: tick, end, barTicks, beatTicks, beats: numerator });
+      tick = end;
+      index += 1;
+    }
+  }
+  return bars;
 };
 
 const chartView = (chart) => {
@@ -65,23 +90,42 @@ const chartView = (chart) => {
   return { voicings, bars };
 };
 
+const finalize = (findings, maxFindings) => {
+  findings.sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.rule.localeCompare(b.rule));
+  const errors = findings.filter((finding) => finding.severity === "error").length;
+  return {
+    findings: findings.slice(0, maxFindings),
+    truncated: findings.length > maxFindings,
+    total: findings.length,
+    errors,
+    warnings: findings.length - errors,
+  };
+};
+
 export const auditSong = (midi, chart, options = {}) => {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const { voicings, bars } = chartView(chart);
-  const { beatTicks, barTicks, beats } = GRID(midi);
+  const timeline = buildBars(midi);
   const minHold = opts.minHoldTicks ?? midi.header.ppq;
   const findings = [];
 
-  const at = (ticks) => ({
-    bar: Math.floor(ticks / barTicks) + 1,
-    beat: Math.floor((ticks % barTicks) / beatTicks) + 1,
-  });
-  const push = (rule, severity, ticks, message) =>
+  const barEntry = (ticks) =>
+    timeline.find((entry) => ticks >= entry.start && ticks < entry.end) ?? timeline[timeline.length - 1];
+  const at = (ticks) => {
+    const entry = barEntry(ticks);
+    return {
+      bar: entry.bar + 1,
+      beat: Math.floor((ticks - entry.start) / entry.beatTicks) + 1,
+    };
+  };
+  const add = (rule, severity, ticks, message) => {
+    if (!ticks && ticks !== 0) return;
     findings.push({ rule, severity, ...at(ticks), message, skill: SKILLS[rule] });
+  };
 
-  const chordAt = (bar) => bars[bar] ?? null;
+  const symbolAt = (bar) => bars[bar] ?? null;
   const chordInfo = (bar) => {
-    const symbol = chordAt(bar);
+    const symbol = symbolAt(bar);
     if (!symbol) return null;
     const parsed = parseChord(symbol);
     // Chord tones come from the symbol, not from the voicing: the fifth may be
@@ -93,47 +137,34 @@ export const auditSong = (midi, chart, options = {}) => {
     );
     return { symbol, parsed, tones };
   };
-  const isAllowed = (bar, midiNote) => {
-    const info = chordInfo(bar);
-    if (!info) return true;
-    if (info.tones.has(pitchClass(midiNote))) return true;
-    if (!info.parsed) return true;
-    const offset = ((pitchClass(midiNote) - info.parsed.rootPc) % 12 + 12) % 12;
-    return (TENSIONS[info.parsed.name] ?? []).includes(offset);
+  const allowed = (symbol, pitch) => {
+    if (!symbol) return true;
+    const parsed = parseChord(symbol);
+    if (!parsed) return true;
+    const tones = parsed.quality.intervals.map((interval) => (parsed.rootPc + interval) % 12);
+    if (tones.includes(pitchClass(pitch))) return true;
+    const offset = ((pitchClass(pitch) - parsed.rootPc) % 12 + 12) % 12;
+    return (TENSIONS[parsed.name] ?? []).includes(offset);
   };
 
   // 1. Chord symbols against their voicings.
-  if (bars.length > 0) {
-    for (const symbol of new Set(bars)) {
-      const notes = voicings[symbol];
-      if (!Array.isArray(notes) || notes.length === 0) {
-        findings.push({
-          rule: "voicing",
-          severity: "error",
-          bar: 1,
-          beat: 1,
-          message: `${symbol} has no voicing in the chart`,
-          skill: SKILLS.voicing,
-        });
-        continue;
-      }
-      for (const finding of auditVoicing(symbol, notes)) {
-        findings.push({
-          rule: "voicing",
-          severity: "error",
-          bar: 1,
-          beat: 1,
-          message: finding.message,
-          skill: SKILLS.voicing,
-        });
-      }
+  for (const symbol of new Set(bars)) {
+    const notes = voicings[symbol];
+    const firstBar = bars.indexOf(symbol);
+    const where = firstBar >= 0 ? timeline[firstBar]?.start ?? 0 : 0;
+    if (!Array.isArray(notes) || notes.length === 0) {
+      add("harmony/voicing", "error", where, `${symbol} has no voicing in the chart`);
+      continue;
+    }
+    for (const finding of auditVoicing(symbol, notes)) {
+      add("harmony/voicing", "error", where, `${symbol}: ${finding.message}`);
     }
   }
 
-  // 2. Interval clashes between tracks.
-  for (const finding of analyze(midi, {}).findings) {
-    push(
-      "clash",
+  // 2. Interval clashes between tracks (uncapped, so the song cap is the only cap).
+  for (const finding of analyze(midi, { maxFindings: Number.MAX_SAFE_INTEGER }).findings) {
+    add(
+      "harmony/clash",
       "error",
       finding.start,
       `${finding.kind}: ${finding.tracks[0]} ${noteName(finding.notes[0])} + ${finding.tracks[1]} ${noteName(finding.notes[1])} (${finding.overlap} ticks)`
@@ -143,15 +174,8 @@ export const auditSong = (midi, chart, options = {}) => {
   // 3. Melody rules.
   const melody = midi.tracks.find((track) => track.name === opts.melody);
   if (!melody) {
-    findings.push({
-      rule: "monophonic",
-      severity: "error",
-      bar: 1,
-      beat: 1,
-      message: `melody track "${opts.melody}" not found`,
-      skill: SKILLS.monophonic,
-    });
-    return findings;
+    add("melody/monophonic", "error", 0, `melody track "${opts.melody}" not found`);
+    return finalize(findings, opts.maxFindings);
   }
   const notes = [...melody.notes].sort((a, b) => a.ticks - b.ticks);
 
@@ -159,8 +183,8 @@ export const auditSong = (midi, chart, options = {}) => {
   for (let i = 0; i < notes.length; i++) {
     for (let j = i + 1; j < notes.length; j++) {
       if (notes[j].ticks >= notes[i].ticks + notes[i].durationTicks) break;
-      push(
-        "monophonic",
+      add(
+        "melody/monophonic",
         "error",
         notes[j].ticks,
         `${noteName(notes[i].midi)} (${notes[i].durationTicks}) overlaps ${noteName(notes[j].midi)}`
@@ -170,94 +194,98 @@ export const auditSong = (midi, chart, options = {}) => {
 
   // 3b. Phrase shape.
   const eighth = midi.header.ppq / 2;
-  const phrases = bars.length === 0 ? 0 : Math.ceil(bars.length / opts.phraseBars);
-  for (let p = 0; p < phrases; p++) {
-    const from = p * opts.phraseBars;
-    const to = from + opts.phraseBars;
-    const phrase = notes.filter(
-      (n) => n.ticks >= from * barTicks && n.ticks < to * barTicks
-    );
-    if (phrase.length === 0) continue;
+  for (let p = 0; p < timeline.length; p += opts.phraseBars) {
+    const first = timeline[p];
+    const lastBar = timeline[Math.min(p + opts.phraseBars - 1, timeline.length - 1)];
+    const phraseStart = first.start;
+    const phraseEnd = lastBar.end;
+    const inside = notes.filter((n) => n.ticks >= phraseStart && n.ticks < phraseEnd);
+    if (inside.length === 0) continue;
 
-    const top = Math.max(...phrase.map((n) => n.midi));
-    const peaks = phrase.filter((n) => n.midi === top);
-    const firstBar = Math.floor(peaks[0].ticks / barTicks) - from;
+    const top = Math.max(...inside.map((n) => n.midi));
+    const peaks = inside.filter((n) => n.midi === top);
+    const firstBar = Math.floor((peaks[0].ticks - phraseStart) / first.barTicks);
     const lastThird = opts.phraseBars - 2;
     if (firstBar < lastThird) {
-      push(
-        "climax",
+      add(
+        "melody/climax",
         "warning",
         peaks[0].ticks,
-        `${noteName(top)} is the phrase peak at bar ${from + firstBar + 1}, before the last third`
+        `${noteName(top)} is the phrase peak at bar ${first.bar + firstBar + 1}, before the last third`
       );
     }
     if (peaks.length > 1) {
-      push(
-        "climax",
-        "warning",
-        peaks[1].ticks,
-        `${noteName(top)} appears ${peaks.length} times in the phrase`
-      );
+      add("melody/climax", "warning", peaks[1].ticks, `${noteName(top)} appears ${peaks.length} times in the phrase`);
     }
 
+    // Rests: count notes that started before the phrase but still sound in it.
+    const sounding = notes
+      .filter((n) => n.ticks < phraseEnd && n.ticks + n.durationTicks > phraseStart)
+      .map((n) => ({
+        start: Math.max(n.ticks, phraseStart),
+        end: Math.min(n.ticks + n.durationTicks, phraseEnd),
+      }))
+      .sort((a, b) => a.start - b.start);
     let rests = 0;
-    let cursor = from * barTicks;
-    for (const n of phrase) {
-      if (n.ticks - cursor >= eighth) rests += 1;
-      cursor = Math.max(cursor, n.ticks + n.durationTicks);
+    let cursor = phraseStart;
+    for (const span of sounding) {
+      if (span.start - cursor >= eighth) rests += 1;
+      cursor = Math.max(cursor, span.end);
     }
-    if (to * barTicks - cursor >= eighth) rests += 1;
-    if (rests === 0) {
-      push("rest", "warning", phrase[0].ticks, "no eighth rest in the phrase");
-    }
+    if (phraseEnd - cursor >= eighth) rests += 1;
+    if (rests === 0) add("melody/rest", "warning", phraseStart, "no eighth rest in the phrase");
 
-    for (let i = 0; i + 1 < phrase.length; i++) {
-      const delta = phrase[i + 1].midi - phrase[i].midi;
-      if (Math.abs(delta) < 8 || i + 2 >= phrase.length) continue;
-      const next = phrase[i + 2].midi - phrase[i + 1].midi;
+    for (let i = 0; i + 1 < inside.length; i++) {
+      const delta = inside[i + 1].midi - inside[i].midi;
+      if (Math.abs(delta) < 8 || i + 2 >= inside.length) continue;
+      const next = inside[i + 2].midi - inside[i + 1].midi;
       if (Math.abs(next) > 2 || Math.sign(next) === Math.sign(delta)) {
-        push(
-          "leap",
+        add(
+          "melody/leap",
           "warning",
-          phrase[i].ticks,
-          `${noteName(phrase[i].midi)} -> ${noteName(phrase[i + 1].midi)} (${Math.abs(delta)} semitones) is not answered by a step`
+          inside[i].ticks,
+          `${noteName(inside[i].midi)} -> ${noteName(inside[i + 1].midi)} (${Math.abs(delta)} semitones) is not answered by a step`
         );
       }
     }
 
-    const last = phrase[phrase.length - 1];
-    const lastBar = Math.floor(last.ticks / barTicks);
-    const info = chordInfo(lastBar);
+    const last = inside[inside.length - 1];
+    const info = chordInfo(barEntry(last.ticks).bar);
     if (info && !info.tones.has(pitchClass(last.midi))) {
-      push(
-        "cadence",
-        "warning",
-        last.ticks,
-        `phrase ends on ${noteName(last.midi)} over ${info.symbol}, not a chord tone`
-      );
+      add("melody/cadence", "warning", last.ticks, `phrase ends on ${noteName(last.midi)} over ${info.symbol}, not a chord tone`);
     }
   }
 
-  // 3c. Held notes must fit every chord they sound over, not only the bar where
-  // they start: a suspension can become an avoid note under the next chord.
+  // 3c. Held notes: accumulate the time under one harmony, so a barline does
+  // not split a suspension below the threshold, and check every chord crossed.
   for (const n of notes) {
     if (n.durationTicks < minHold) continue;
-    const firstBar = Math.floor(n.ticks / barTicks);
-    const lastBar = Math.floor((n.ticks + n.durationTicks - 1) / barTicks);
-    for (let bar = firstBar; bar <= lastBar; bar++) {
-      const from = bar * barTicks;
-      const to = from + barTicks;
-      const overlap = Math.min(n.ticks + n.durationTicks, to) - Math.max(n.ticks, from);
-      if (overlap < minHold) continue;
-      if (isAllowed(bar, n.midi)) continue;
-      const symbol = chordInfo(bar)?.symbol ?? "?";
-      push(
-        "hold",
-        "error",
-        Math.max(n.ticks, from),
-        `${noteName(n.midi)} held ${overlap} ticks over ${symbol} (avoid note)`
-      );
+    let runSymbol = null;
+    let runOverlap = 0;
+    let runStart = 0;
+    const flush = () => {
+      if (runSymbol !== null && runOverlap >= minHold && !allowed(runSymbol, n.midi)) {
+        add(
+          "melody/hold",
+          "error",
+          runStart,
+          `${noteName(n.midi)} held ${runOverlap} ticks over ${runSymbol} (avoid note)`
+        );
+      }
+    };
+    for (const entry of timeline) {
+      if (entry.end <= n.ticks || entry.start >= n.ticks + n.durationTicks) continue;
+      const symbol = symbolAt(entry.bar);
+      const overlap = Math.min(n.ticks + n.durationTicks, entry.end) - Math.max(n.ticks, entry.start);
+      if (symbol !== runSymbol) {
+        flush();
+        runSymbol = symbol;
+        runOverlap = 0;
+        runStart = Math.max(n.ticks, entry.start);
+      }
+      runOverlap += overlap;
     }
+    flush();
   }
 
   // 4. The melody should stay above the accompaniment. Report the first bar
@@ -265,28 +293,28 @@ export const auditSong = (midi, chart, options = {}) => {
   const accompaniment = midi.tracks.filter(
     (track) => track.channel !== 9 && track.name !== opts.melody && track.name !== "Glock"
   );
+  const overlapOf = (note, entry) =>
+    Math.min(note.ticks + note.durationTicks, entry.end) - Math.max(note.ticks, entry.start);
   for (const track of accompaniment) {
     let firstBar = null;
     let highNote = null;
     let melodyTop = 0;
-    for (let bar = 0; bar < bars.length; bar++) {
-      const from = bar * barTicks;
-      const to = from + barTicks;
-      const melodyNotes = notes.filter((n) => n.ticks >= from && n.ticks < to);
+    for (const entry of timeline) {
+      const melodyNotes = notes.filter((n) => overlapOf(n, entry) > 0);
       if (melodyNotes.length === 0) continue;
       const top = Math.max(...melodyNotes.map((n) => n.midi));
       const high = track.notes
-        .filter((n) => n.ticks >= from && n.ticks < to && n.velocity >= 0.2)
+        .filter((n) => overlapOf(n, entry) > 0 && n.velocity >= 0.2)
         .sort((a, b) => b.midi - a.midi)[0];
       if (high && high.midi >= top + 3 && firstBar === null) {
-        firstBar = bar;
+        firstBar = entry.bar;
         highNote = high;
         melodyTop = top;
       }
     }
     if (firstBar !== null) {
-      push(
-        "register",
+      add(
+        "arrangement/register",
         "warning",
         highNote.ticks,
         `${track.name} ${noteName(highNote.midi)} sits above the melody ${noteName(melodyTop)} (first at bar ${firstBar + 1})`
@@ -294,16 +322,5 @@ export const auditSong = (midi, chart, options = {}) => {
     }
   }
 
-  findings.sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.rule.localeCompare(b.rule));
-  // Counts and failure status must come from the complete list; the cap only
-  // limits what is displayed.
-  const errors = findings.filter((finding) => finding.severity === "error").length;
-  const warnings = findings.length - errors;
-  return {
-    findings: findings.slice(0, opts.maxFindings),
-    truncated: findings.length > opts.maxFindings,
-    total: findings.length,
-    errors,
-    warnings,
-  };
+  return finalize(findings, opts.maxFindings);
 };
