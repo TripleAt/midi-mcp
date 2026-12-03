@@ -58,7 +58,9 @@ Variants:
 
 ## 3. Voice it
 
-- Bass: root, or the 5th for a lighter bar.
+- Bass: root, or the 5th for a lighter bar. On a slash chord the 5th is the
+  chord's 5th, not a fifth above the bass note: over `A/C#` it is E, not G#
+  (G# is the chord's 7th).
 - Upper voices: keep common tones, resolve the leading tone up, resolve the 7th down.
 - Spacing: close in the middle, wider at the bottom.
 - Doubling: double the root or 5th, never the leading tone.
