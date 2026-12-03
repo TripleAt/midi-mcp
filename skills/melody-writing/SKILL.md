@@ -85,6 +85,9 @@ Land on a chord tone and let the harmony finish the sentence:
 - Accent downbeats at 0.85, other notes at 0.7, passing notes at 0.6.
 - Keep notes inside the key; use `constrain_to_scale` only as a safety net, not as a composer.
 - If two notes of the same pitch touch, that is fine; if they overlap, the save path trims them.
+- A melody is one line: end each note before the next begins. Two different pitches
+  sounding at once read as an accidental dyad, and a semitone apart it is a minor
+  2nd. A long note written over the next onset bleeds into it unless you trim it.
 
 ## 5. Check
 
@@ -94,6 +97,7 @@ Land on a chord tone and let the harmony finish the sentence:
 - [ ] phrase ends on a cadence
 - [ ] notes held for an eighth or more are chord tones or approved tensions against the
       chord of that bar, not merely in the key
+- [ ] no note overlaps the next one in the same melody (monophonic line)
 - [ ] `node main/tools/check-dissonance.mjs <in.mid>` reports no unexplained clash
 - [ ] `validate` reports no issues
 

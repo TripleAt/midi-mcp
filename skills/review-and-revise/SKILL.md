@@ -62,6 +62,17 @@ node main/tools/check-dissonance.mjs song.mid
 It reports semitones, minor ninths above C3, seconds below C4 and thirds below C3.
 Read every finding; explain or fix each one.
 
+For each melodic track, also check the line against itself:
+
+```bash
+node main/tools/check-dissonance.mjs song.mid --min-ticks 0
+```
+
+Rows where both voices are the same melody track are placement errors: a melody
+must not overlap its own next note. End the long note where the next one starts.
+The same run shows the short clashes the default threshold hides; treat a melody
+note that clashes with the harmony for more than a sixteenth as a finding.
+
 Known blind spots — do not assume these are clean:
 
 - release tails: a note that ends in the score still rings in the render
@@ -103,6 +114,7 @@ If anything was changed, say that every check was re-run.
 
 - [ ] every symbol's defining tones sound (`check-voicing` clean)
 - [ ] every interval finding fixed or explained (`check-dissonance`)
+- [ ] no melodic track overlaps its own next note
 - [ ] intro, chord changes, peak and outro listened to
 - [ ] the saved file re-opened and compared with the chart
 - [ ] after any fix, all checks re-run
