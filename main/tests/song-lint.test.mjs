@@ -239,6 +239,36 @@ test("an eight-bar climax window includes its exact boundary despite a trailing 
   }
 });
 
+test("an eight-bar chart keeps all eight bars when the final bar is empty", async (t) => {
+  const chart = { ...C_MAJOR, bars: Array(8).fill("C") };
+  for (const lastTick of [BAR * 7 - 240, BAR * 7]) {
+    const { midiPath, chartPath } = await makeSong(t, [
+      { name: "Lead", channel: 0, instrument: 81, events: [
+        note(72, 0, 240),
+        note(76, 9600, 240),
+        note(72, lastTick, 240),
+      ] },
+    ], chart);
+
+    const result = run(midiPath, chartPath, ["--json", "--phrase-bars", "8"]);
+    assert.equal(result.status, 0, result.stderr);
+    const peaks = JSON.parse(result.stdout).findings.filter((f) => f.rule === "melody/climax");
+    assert.deepEqual(peaks.map(({ bar, beat }) => [bar, beat]), [[6, 1]]);
+  }
+});
+
+test("without a chart the song ends at the last note-off, not the bar", async (t) => {
+  const { midiPath } = await makeSong(t, [
+    { name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 1000), note(76, 1000, 440)] },
+  ], C_MAJOR);
+
+  const result = runWithoutChart(midiPath, ["--json"]);
+  assert.equal(result.status, 0, result.stderr);
+  const findings = JSON.parse(result.stdout).findings;
+  assert.equal(findings.filter((f) => f.rule === "melody/climax").length, 0);
+  assert.deepEqual(findings.map((f) => f.rule), ["melody/rest"]);
+});
+
 test("runs without a chart and skips only the harmony rules", async (t) => {
   const { midiPath } = await makeSong(t, [
     { name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 480), note(65, 480, 480)] },
