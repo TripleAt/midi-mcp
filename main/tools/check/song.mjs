@@ -49,7 +49,11 @@ const SKILLS = {
 
 // Bar boundaries across meter changes. Each entry is one bar with its absolute
 // start/end, so positions and harmony lookup stay correct after a 3/4 or 6/8.
-const buildBars = (midi) => {
+// chartBarCount > 0 means the chart states the song length: use exactly that
+// many bars, even when the final bars are silent. Without a chart the song ends
+// at the last note-off; padding the final bar would turn display silence into a
+// musical rest.
+const buildBars = (midi, chartBarCount = 0) => {
   const ppq = midi.header.ppq;
   const sigs =
     midi.header.timeSignatures.length > 0
@@ -59,18 +63,25 @@ const buildBars = (midi) => {
     0,
     ...midi.tracks.flatMap((track) => track.notes.map((n) => n.ticks + n.durationTicks))
   );
-  const songEnd = lastNote + 1;
+  const explicit = chartBarCount > 0;
+  const songEnd = Math.max(1, lastNote);
   const bars = [];
   let tick = 0;
   let index = 0;
 
-  for (let i = 0; i < sigs.length; i++) {
+  for (let i = 0; i < sigs.length && (!explicit || index < chartBarCount); i++) {
     const [numerator, denominator] = sigs[i].timeSignature;
     const beatTicks = Math.round((ppq * 4) / denominator);
     const barTicks = beatTicks * numerator;
-    const next = i + 1 < sigs.length ? sigs[i + 1].ticks : songEnd;
-    while (tick < next) {
-      const end = Math.min(tick + barTicks, next);
+    const nextMeter = sigs[i + 1]?.ticks ?? Infinity;
+    const segmentEnd = explicit ? nextMeter : Math.min(nextMeter, songEnd);
+    while (tick < segmentEnd && (!explicit || index < chartBarCount)) {
+      // A meter change can shorten a bar. Without a chart the final bar ends at
+      // the last note-off; with a chart it is a complete bar.
+      const end = explicit
+        ? Math.min(tick + barTicks, nextMeter)
+        : Math.min(tick + barTicks, nextMeter, songEnd);
+      if (end <= tick) break;
       bars.push({ bar: index, start: tick, end, barTicks, beatTicks, beats: numerator });
       tick = end;
       index += 1;
@@ -105,7 +116,7 @@ const finalize = (findings, maxFindings) => {
 export const auditSong = (midi, chart, options = {}) => {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const { voicings, bars } = chartView(chart);
-  const timeline = buildBars(midi);
+  const timeline = buildBars(midi, bars.length);
   const minHold = opts.minHoldTicks ?? midi.header.ppq;
   const findings = [];
 
