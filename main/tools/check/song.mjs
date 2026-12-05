@@ -45,6 +45,7 @@ const SKILLS = {
   "harmony/voicing": "skills/review-and-revise/SKILL.md#1-audit-the-chart-against-the-voicings",
   "harmony/clash": "skills/harmony-and-voicing/references/avoid-notes.md",
   "arrangement/register": "skills/arrangement-and-instrumentation/SKILL.md",
+  "chart/length": "skills/review-and-revise/SKILL.md#0-lint-the-whole-song-first",
 };
 
 // Bar boundaries across meter changes. Each entry is one bar with its absolute
@@ -69,18 +70,18 @@ const buildBars = (midi, chartBarCount = 0) => {
   let tick = 0;
   let index = 0;
 
-  for (let i = 0; i < sigs.length && (!explicit || index < chartBarCount); i++) {
+  for (let i = 0; i < sigs.length; i++) {
     const [numerator, denominator] = sigs[i].timeSignature;
     const beatTicks = Math.round((ppq * 4) / denominator);
     const barTicks = beatTicks * numerator;
     const nextMeter = sigs[i + 1]?.ticks ?? Infinity;
-    const segmentEnd = explicit ? nextMeter : Math.min(nextMeter, songEnd);
-    while (tick < segmentEnd && (!explicit || index < chartBarCount)) {
-      // A meter change can shorten a bar. Without a chart the final bar ends at
-      // the last note-off; with a chart it is a complete bar.
-      const end = explicit
-        ? Math.min(tick + barTicks, nextMeter)
-        : Math.min(tick + barTicks, nextMeter, songEnd);
+    // Inside the stated chart every bar is complete, even an empty final bar.
+    // Outside it (or with no chart) the song ends at the last note-off, so the
+    // padding at the end of a bar is not counted as a rest.
+    while (tick < nextMeter && (tick < songEnd || (explicit && index < chartBarCount))) {
+      const inChart = explicit && index < chartBarCount;
+      const barEnd = Math.min(tick + barTicks, nextMeter);
+      const end = inChart ? barEnd : Math.min(barEnd, songEnd);
       if (end <= tick) break;
       bars.push({ bar: index, start: tick, end, barTicks, beatTicks, beats: numerator });
       tick = end;
@@ -120,8 +121,24 @@ export const auditSong = (midi, chart, options = {}) => {
   const minHold = opts.minHoldTicks ?? midi.header.ppq;
   const findings = [];
 
-  const barEntry = (ticks) =>
-    timeline.find((entry) => ticks >= entry.start && ticks < entry.end) ?? timeline[timeline.length - 1];
+  const barEntry = (ticks) => {
+    const found = timeline.find((entry) => ticks >= entry.start && ticks < entry.end);
+    if (found) return found;
+    // Safety net: continue the last bar's grid instead of reporting a stray
+    // tick as "bar N, beat 5".
+    const last = timeline[timeline.length - 1];
+    const step = last.barTicks;
+    const barsAfter = Math.floor((ticks - last.end) / step) + 1;
+    const start = last.end + (barsAfter - 1) * step;
+    return {
+      bar: last.bar + barsAfter,
+      start,
+      end: start + step,
+      barTicks: step,
+      beatTicks: last.beatTicks,
+      beats: last.beats,
+    };
+  };
   const at = (ticks) => {
     const entry = barEntry(ticks);
     return {
@@ -133,6 +150,16 @@ export const auditSong = (midi, chart, options = {}) => {
     if (!ticks && ticks !== 0) return;
     findings.push({ rule, severity, ...at(ticks), message, skill: SKILLS[rule] });
   };
+
+  if (bars.length > 0 && timeline.length > bars.length) {
+    const firstExtra = timeline[bars.length];
+    add(
+      "chart/length",
+      "warning",
+      firstExtra.start,
+      `the MIDI continues past the ${bars.length}-bar chart (bar ${firstExtra.bar + 1}); harmony is unknown there`
+    );
+  }
 
   const symbolAt = (bar) => bars[bar] ?? null;
   const chordInfo = (bar) => {

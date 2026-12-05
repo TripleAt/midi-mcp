@@ -136,7 +136,8 @@ node main/tools/check-song.mjs song.mid --chart song-chart.json
 - `--chart` は省略可（省略時はコード依存の検査だけをスキップ）
 - `bar / beat / severity / rule / message` の形式で、ルール名は
   `melody/climax`, `melody/rest`, `melody/leap`, `melody/cadence`, `melody/hold`,
-  `melody/monophonic`, `harmony/voicing`, `harmony/clash`, `arrangement/register`
+  `melody/monophonic`, `harmony/voicing`, `harmony/clash`, `arrangement/register`,
+`chart/length`（譜面より MIDI が長い場合の不一致）
 
 `song-chart.json` はコード表（記号 → ボイシング）と、小節ごとの記号を持ちます。
 
