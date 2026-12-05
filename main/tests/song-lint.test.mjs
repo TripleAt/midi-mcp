@@ -269,6 +269,24 @@ test("without a chart the song ends at the last note-off, not the bar", async (t
   assert.deepEqual(findings.map((f) => f.rule), ["melody/rest"]);
 });
 
+test("a MIDI that runs past the chart keeps the correct positions", async (t) => {
+  const events = [note(72, 0, 240), note(77, 7680, 960), note(79, 7920, 480)];
+  const tracks = [{ name: "Lead", channel: 0, instrument: 81, events }];
+
+  const chart4 = await makeSong(t, tracks, { ...C_MAJOR, bars: Array(4).fill("C") });
+  const four = JSON.parse(run(chart4.midiPath, chart4.chartPath, ["--json"]).stdout).findings;
+  const mono4 = four.find((f) => f.rule === "melody/monophonic");
+  assert.deepEqual([mono4.bar, mono4.beat], [5, 1]);
+  assert.ok(four.some((f) => f.rule === "chart/length" && f.bar === 5));
+  assert.ok(four.some((f) => f.rule === "melody/climax" && f.bar === 5));
+
+  const chart5 = await makeSong(t, tracks, { ...C_MAJOR, bars: Array(5).fill("C") });
+  const five = JSON.parse(run(chart5.midiPath, chart5.chartPath, ["--json"]).stdout).findings;
+  assert.ok(five.some((f) => f.rule === "melody/hold" && f.bar === 5 && f.beat === 1));
+  assert.ok(five.some((f) => f.rule === "melody/monophonic" && f.bar === 5 && f.beat === 1));
+  assert.ok(!five.some((f) => f.rule === "chart/length"));
+});
+
 test("runs without a chart and skips only the harmony rules", async (t) => {
   const { midiPath } = await makeSong(t, [
     { name: "Lead", channel: 0, instrument: 81, events: [note(72, 0, 480), note(65, 480, 480)] },
