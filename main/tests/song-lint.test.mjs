@@ -269,6 +269,36 @@ test("without a chart the song ends at the last note-off, not the bar", async (t
   assert.deepEqual(findings.map((f) => f.rule), ["melody/rest"]);
 });
 
+test("a note outside the chart does not change the in-chart melody findings", async (t) => {
+  const chart = { ...C_MAJOR, bars: Array(4).fill("C") };
+  const lead = {
+    name: "Lead",
+    channel: 0,
+    instrument: 81,
+    events: [note(72, 0, 6000), note(76, 6000, 1680)],
+  };
+  const melodyKey = (findings) =>
+    findings.filter((f) => f.rule.startsWith("melody/")).map(({ rule, bar, beat }) => [rule, bar, beat]);
+
+  const withoutDrum = await makeSong(t, [lead], chart);
+  const before = JSON.parse(
+    run(withoutDrum.midiPath, withoutDrum.chartPath, ["--json", "--phrase-bars", "8"]).stdout
+  ).findings;
+
+  const withDrum = await makeSong(
+    t,
+    [lead, { name: "Drums", channel: 9, instrument: 0, events: [note(36, 9000, 480)] }],
+    chart
+  );
+  const after = JSON.parse(
+    run(withDrum.midiPath, withDrum.chartPath, ["--json", "--phrase-bars", "8"]).stdout
+  ).findings;
+
+  assert.deepEqual(melodyKey(after), melodyKey(before));
+  assert.ok(!before.some((f) => f.rule === "chart/length"));
+  assert.ok(after.some((f) => f.rule === "chart/length" && f.bar === 5));
+});
+
 test("a MIDI that runs past the chart keeps the correct positions", async (t) => {
   const events = [note(72, 0, 240), note(77, 7680, 960), note(79, 7920, 480)];
   const tracks = [{ name: "Lead", channel: 0, instrument: 81, events }];

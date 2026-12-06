@@ -230,11 +230,27 @@ export const auditSong = (midi, chart, options = {}) => {
     }
   }
 
-  // 3b. Phrase shape.
+  // 3b. Phrase shape. The chart is the musical length: its phrases end at the
+  // chart boundary even when the MIDI has notes beyond it, so a stray note
+  // outside the chart cannot change an in-chart phrase. Anything outside the
+  // chart is a separate region.
   const eighth = midi.header.ppq / 2;
-  for (let p = 0; p < timeline.length; p += opts.phraseBars) {
+  const phraseRanges = [];
+  if (bars.length > 0) {
+    for (let p = 0; p < bars.length; p += opts.phraseBars) {
+      phraseRanges.push([p, bars.length - 1]);
+    }
+    for (let p = bars.length; p < timeline.length; p += opts.phraseBars) {
+      phraseRanges.push([p, timeline.length - 1]);
+    }
+  } else {
+    for (let p = 0; p < timeline.length; p += opts.phraseBars) {
+      phraseRanges.push([p, timeline.length - 1]);
+    }
+  }
+  for (const [p, regionEnd] of phraseRanges) {
     const first = timeline[p];
-    const lastBar = timeline[Math.min(p + opts.phraseBars - 1, timeline.length - 1)];
+    const lastBar = timeline[Math.min(p + opts.phraseBars - 1, regionEnd)];
     const phraseStart = first.start;
     const phraseEnd = lastBar.end;
     const inside = notes.filter((n) => n.ticks >= phraseStart && n.ticks < phraseEnd);
